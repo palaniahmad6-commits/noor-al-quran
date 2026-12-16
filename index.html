@@ -1,51 +1,85 @@
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>نور القرآن</title>
-<style>
-body {
-  margin: 0;
-  background: #f5f3e9;
-  font-family: Tahoma, sans-serif;
-  text-align: center;
-}
-header {
-  background: #075b43;
-  color: white;
-  padding: 30px;
-}
-h1 {font-size: 30px;}
-.card {
-  background: white;
-  margin: 20px;
-  padding: 20px;
-  border-radius: 15px;
-}
-button {
-  background: #075b43;
-  color: white;
-  border: none;
-  padding: 14px 25px;
-  border-radius: 10px;
-  font-size: 17px;
-}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#176b55">
+  <meta name="description" content="نور القرآن؛ خواندن و شنیدن قرآن کریم همراه با ترجمه فارسی">
+  <title>نور القرآن</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2232%22 fill=%22%23176b55%22/><text x=%2232%22 y=%2243%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22>ق</text></svg>">
+  <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<header>
-<h1>نور القرآن</h1>
-<p>به سوی نور قرآن کریم</p>
-</header>
-<div class="card">
-<h2>قرآن کریم</h2>
-<p>کتاب هدایت و رحمت</p>
-<button>شروع تلاوت</button>
-</div>
-<div class="card">
-<h3>ترجمه فارسی</h3>
-<p>ترجمه آیات قرآن کریم</p>
-</div>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="صفحه اصلی نور القرآن">
+      <span class="brand-mark" aria-hidden="true">ق</span>
+      <span>
+        <strong>نور القرآن</strong>
+        <small>به سوی نور قرآن کریم</small>
+      </span>
+    </a>
+    <div class="top-actions">
+      <button class="icon-button" id="themeButton" type="button" aria-label="تغییر رنگ زمینه" title="تغییر رنگ زمینه">◐</button>
+      <button class="icon-button" id="fontButton" type="button" aria-label="تغییر اندازه متن" title="اندازه متن">A</button>
+    </div>
+  </header>
+
+  <main class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-heading">
+        <h2>فهرست سوره‌ها</h2>
+        <button class="icon-button close-sidebar" id="closeSidebar" type="button" aria-label="بستن فهرست">×</button>
+      </div>
+      <label class="search-box">
+        <span aria-hidden="true">⌕</span>
+        <input id="surahSearch" type="search" placeholder="جستجوی سوره..." autocomplete="off">
+      </label>
+      <div class="surah-list" id="surahList" aria-live="polite">
+        <div class="loading">در حال بارگذاری فهرست...</div>
+      </div>
+    </aside>
+
+    <section class="reader">
+      <button class="open-sidebar" id="openSidebar" type="button">☰ فهرست سوره‌ها</button>
+      <div class="surah-header">
+        <div>
+          <p class="eyebrow" id="surahMeta">قرآن کریم</p>
+          <h1 id="surahTitle">نور القرآن</h1>
+        </div>
+        <div class="reader-actions">
+          <label class="reciter-select">
+            <span>قاری:</span>
+            <select id="reciterSelect" aria-label="انتخاب قاری">
+              <option value="ar.alafasy">مشاری العفاسی</option>
+              <option value="ar.abdulbasitmurattal">عبدالباسط</option>
+              <option value="ar.minshawi">محمد صدیق منشاوی</option>
+            </select>
+          </label>
+          <button class="action-button" id="bookmarkButton" type="button">☆ نشان‌گذاری سوره</button>
+        </div>
+      </div>
+
+      <div class="audio-player" id="audioPlayer" hidden>
+        <button class="play-button" id="playButton" type="button" aria-label="پخش یا توقف">▶</button>
+        <div class="track">
+          <div class="track-info">
+            <strong id="audioLabel">پخش تلاوت</strong>
+            <span id="audioTime">0:00</span>
+          </div>
+          <input id="audioProgress" type="range" min="0" max="100" value="0" aria-label="پیشروی پخش">
+        </div>
+        <button class="icon-button" id="stopButton" type="button" aria-label="توقف پخش">■</button>
+      </div>
+      <audio id="audio" preload="metadata"></audio>
+
+      <article class="bismillah" id="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</article>
+      <div class="verses" id="verses" aria-live="polite">
+        <div class="loading-card">لطفاً یک سوره را از فهرست انتخاب کنید.</div>
+      </div>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay"></div>
+  <script src="app.js"></script>
 </body>
 </html>
