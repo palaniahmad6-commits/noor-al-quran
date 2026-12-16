@@ -30,13 +30,18 @@ const audioTime = document.getElementById("audioTime");
 const audioProgress = document.getElementById("audioProgress");
 const playButton = document.getElementById("playButton");
 const reciterSelect = document.getElementById("reciterSelect");
+const savedToggle = document.getElementById("savedToggle");
+const dataNotice = document.getElementById("dataNotice");
 
 let surahs = [];
 let activeSurah = null;
-let activeReciter = localStorage.getItem("noor-reciter") || "ar.alafasy";
+const allowedReciters = ["ar.alafasy", "ar.abdulbasitmurattal", "ar.minshawi"];
+const storedReciter = localStorage.getItem("noor-reciter");
+let activeReciter = allowedReciters.includes(storedReciter) ? storedReciter : "ar.alafasy";
 let fontScale = Number(localStorage.getItem("noor-font-scale")) || 28;
 let globalAyahs = [];
 let loadRequestId = 0;
+let showingBookmarks = false;
 
 document.documentElement.style.setProperty("--verse-size", `${fontScale}px`);
 reciterSelect.value = activeReciter;
@@ -44,18 +49,23 @@ reciterSelect.value = activeReciter;
 async function fetchJson(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`خطا در دریافت اطلاعات (${response.status})`);
-  return response.json();
+  const result = await response.json();
+  if (Number(result.code) !== 200 || !result.data) throw new Error("پاسخ سرویس معتبر نیست.");
+  return result;
 }
 
 async function loadSurahs() {
   try {
     const data = await fetchJson(`${API_BASE}/surah`);
+    if (!Array.isArray(data.data) || data.data.length !== 114) {
+      throw new Error("فهرست سوره‌ها کامل نیست.");
+    }
     surahs = data.data;
     renderSurahList(surahs);
 
     const saved = Number(localStorage.getItem("noor-last-surah"));
     loadSurah(saved && saved >= 1 && saved <= 114 ? saved : 1);
-  } catch (error) {
+  } catch {
     surahs = fallbackSurahNames.map((name, index) => ({
       number: index + 1,
       name,
@@ -64,6 +74,15 @@ async function loadSurahs() {
       numberOfAyahs: 0,
       revelationType: ""
     }));
+    const noticeText = document.createElement("span");
+    noticeText.textContent = "فهرست محلی نمایش داده می‌شود؛ برای دریافت آیات به اینترنت نیاز دارید. ";
+    const retryButton = document.createElement("button");
+    retryButton.type = "button";
+    retryButton.className = "retry-button";
+    retryButton.textContent = "بارگذاری دوباره فهرست";
+    retryButton.addEventListener("click", loadSurahs);
+    dataNotice.replaceChildren(noticeText, retryButton);
+    dataNotice.hidden = false;
     renderSurahList(surahs);
     loadSurah(1);
   }
@@ -71,6 +90,14 @@ async function loadSurahs() {
 
 function renderSurahList(items) {
   surahList.innerHTML = "";
+  if (showingBookmarks) {
+    renderBookmarks();
+    return;
+  }
+  if (items.length === 0) {
+    surahList.innerHTML = '<p class="empty-list">سوره‌ای با این نام پیدا نشد.</p>';
+    return;
+  }
   items.forEach((surah) => {
     const button = document.createElement("button");
     button.type = "button";
@@ -94,9 +121,51 @@ function renderSurahList(items) {
   });
 }
 
+function renderBookmarks() {
+  const bookmarks = getBookmarks();
+  const entries = Object.keys(bookmarks).flatMap((key) => {
+    const surahMatch = key.match(/^surah-(\d+)$/);
+    const verseMatch = key.match(/^verse-(\d+)-(\d+)$/);
+    const match = surahMatch || verseMatch;
+    if (!match) return [];
+    const surahNumber = Number(match[1]);
+    const verseNumber = verseMatch ? Number(verseMatch[2]) : null;
+    const surah = surahs.find((item) => item.number === surahNumber);
+    if (!surah || (verseNumber !== null && (!Number.isInteger(verseNumber) || verseNumber < 1))) return [];
+    return [{ surah, verseNumber }];
+  }).sort((a, b) => a.surah.number - b.surah.number || (a.verseNumber || 0) - (b.verseNumber || 0));
+
+  if (entries.length === 0) {
+    surahList.innerHTML = '<p class="empty-list">هنوز سوره یا آیه‌ای نشان‌گذاری نکرده‌اید.</p>';
+    return;
+  }
+  entries.forEach(({ key, surah, verseNumber }) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "bookmark-item";
+    button.textContent = verseNumber
+      ? `${surah.number}. ${surah.name} · آیه ${toArabicNumber(verseNumber)}`
+      : `${surah.number}. ${surah.name} · سوره`;
+    button.addEventListener("click", async () => {
+      showingBookmarks = false;
+      savedToggle.setAttribute("aria-pressed", "false");
+      savedToggle.textContent = "☆ نشان‌های من";
+      surahSearch.value = "";
+      renderSurahList(surahs);
+      closeMobileSidebar();
+      const loaded = await loadSurah(surah.number);
+      if (loaded && verseNumber) {
+        document.getElementById(`verse-${surah.number}-${verseNumber}`)
+          ?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+    });
+    surahList.appendChild(button);
+  });
+}
+
 async function loadSurah(number) {
   activeSurah = surahs.find((surah) => surah.number === number);
-  if (!activeSurah) return;
+  if (!activeSurah) return false;
   const requestId = ++loadRequestId;
 
   audio.pause();
@@ -123,14 +192,34 @@ async function loadSurah(number) {
   try {
     const data = await fetchJson(`${API_BASE}/surah/${number}/editions/quran-uthmani,fa.hedayat`);
     if (requestId !== loadRequestId) return;
+    if (!Array.isArray(data.data) || !Array.isArray(data.data[0]?.ayahs) ||
+        !Array.isArray(data.data[1]?.ayahs)) {
+      throw new Error("ساختار آیات دریافتی معتبر نیست.");
+    }
     const arabicAyahs = data.data[0].ayahs;
     const translatedAyahs = data.data[1].ayahs;
     globalAyahs = arabicAyahs.map((ayah) => ayah.number);
     renderVerses(arabicAyahs, translatedAyahs);
-  } catch (error) {
-    if (requestId !== loadRequestId) return;
-    versesContainer.innerHTML = '<div class="loading-card">آیات بارگذاری نشدند. لطفاً اتصال اینترنت را بررسی کنید.</div>';
+    return true;
+  } catch {
+    if (requestId !== loadRequestId) return false;
+    renderRetryMessage(versesContainer, "آیات بارگذاری نشدند. اتصال اینترنت را بررسی و دوباره تلاش کنید.", () => loadSurah(number));
+    return false;
   }
+}
+
+function renderRetryMessage(container, message, retry) {
+  const card = document.createElement("div");
+  card.className = "loading-card";
+  const text = document.createElement("p");
+  text.textContent = message;
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "retry-button";
+  button.textContent = "تلاش دوباره";
+  button.addEventListener("click", retry);
+  card.append(text, button);
+  container.replaceChildren(card);
 }
 
 function renderVerses(arabicAyahs, translatedAyahs) {
@@ -138,6 +227,7 @@ function renderVerses(arabicAyahs, translatedAyahs) {
   arabicAyahs.forEach((ayah, index) => {
     const article = document.createElement("article");
     article.className = "verse";
+    article.id = `verse-${activeSurah.number}-${ayah.numberInSurah}`;
     article.dataset.ayahNumber = ayah.numberInSurah;
     const translation = translatedAyahs[index]?.text || "";
 
@@ -179,6 +269,18 @@ function toArabicNumber(value) {
   return String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
 
+function normalizeSearch(value) {
+  return value.toLocaleLowerCase("fa")
+    .replace(/[يى]/g, "ی")
+    .replace(/ك/g, "ک")
+    .replace(/[أإآ]/g, "ا")
+    .replace(/[۰-۹٠-٩]/g, (digit) => {
+      const codePoint = digit.charCodeAt(0);
+      return String(codePoint >= 0x660 ? codePoint - 0x660 : codePoint - 0x6f0);
+    })
+    .trim();
+}
+
 function getBookmarks() {
   try {
     const stored = JSON.parse(localStorage.getItem("noor-bookmarks") || "{}");
@@ -212,9 +314,9 @@ function toggleBookmark(key) {
   updateBookmarkButton();
   document.querySelectorAll('[data-action="bookmark"]').forEach((button) => {
     const number = Number(button.dataset.index) + 1;
-    const keyForVerse = `verse-${activeSurah.number}-${number}`;
     button.textContent = `${isVerseBookmarked(number) ? "★" : "☆"} نشان‌گذاری آیه`;
   });
+  if (showingBookmarks) renderBookmarks();
 }
 
 function playAyah(index) {
@@ -224,19 +326,30 @@ function playAyah(index) {
   audioLabel.textContent = `سوره ${activeSurah.name} · آیه ${toArabicNumber(index + 1)}`;
   audio.play().catch(() => {
     playButton.textContent = "▶";
+    audioLabel.textContent = "پخش تلاوت ممکن نیست؛ دوباره تلاش کنید.";
   });
 }
 
 surahSearch.addEventListener("input", () => {
-  const query = surahSearch.value.trim();
-  const normalizedQuery = query.toLowerCase();
+  showingBookmarks = false;
+  savedToggle.setAttribute("aria-pressed", "false");
+  savedToggle.textContent = "☆ نشان‌های من";
+  const query = normalizeSearch(surahSearch.value);
   const filtered = surahs.filter((surah) =>
-    surah.name.includes(query) ||
-    (surah.englishName || "").toLowerCase().includes(normalizedQuery) ||
-    (surah.englishNameTranslation || "").toLowerCase().includes(normalizedQuery) ||
-    String(surah.number).includes(query)
+    normalizeSearch(surah.name).includes(query) ||
+    normalizeSearch(surah.englishName || "").includes(query) ||
+    normalizeSearch(surah.englishNameTranslation || "").includes(query) ||
+    normalizeSearch(String(surah.number)).includes(query)
   );
   renderSurahList(filtered);
+});
+
+savedToggle.addEventListener("click", () => {
+  showingBookmarks = !showingBookmarks;
+  savedToggle.setAttribute("aria-pressed", String(showingBookmarks));
+  savedToggle.textContent = showingBookmarks ? "← بازگشت به سوره‌ها" : "☆ نشان‌های من";
+  if (showingBookmarks) surahSearch.value = "";
+  renderSurahList(surahs);
 });
 
 versesContainer.addEventListener("click", (event) => {
@@ -270,7 +383,9 @@ reciterSelect.addEventListener("change", () => {
 });
 
 playButton.addEventListener("click", () => {
-  if (audio.paused) audio.play();
+  if (audio.paused) audio.play().catch(() => {
+    audioLabel.textContent = "پخش تلاوت ممکن نیست؛ اتصال اینترنت را بررسی کنید.";
+  });
   else audio.pause();
 });
 
@@ -285,6 +400,12 @@ audio.addEventListener("play", () => {
 });
 
 audio.addEventListener("pause", () => {
+  playButton.textContent = "▶";
+});
+
+audio.addEventListener("error", () => {
+  if (audioPlayer.hidden) return;
+  audioLabel.textContent = "فایل تلاوت در دسترس نیست.";
   playButton.textContent = "▶";
 });
 
@@ -309,6 +430,9 @@ document.getElementById("openSidebar").addEventListener("click", () => {
 
 document.getElementById("closeSidebar").addEventListener("click", closeMobileSidebar);
 overlay.addEventListener("click", closeMobileSidebar);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeMobileSidebar();
+});
 
 function closeMobileSidebar() {
   sidebar.classList.remove("open");

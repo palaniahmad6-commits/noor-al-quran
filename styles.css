@@ -141,6 +141,8 @@ select {
   height: calc(100vh - 84px);
   position: sticky;
   top: 84px;
+  display: flex;
+  flex-direction: column;
   border-left: 1px solid var(--line);
   background: var(--paper);
   padding: 22px 16px;
@@ -186,8 +188,34 @@ select {
   direction: rtl;
 }
 
+.saved-toggle {
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--cream);
+  color: var(--text);
+  text-align: right;
+  font-size: 13px;
+}
+
+.saved-toggle[aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green);
+}
+
+.data-notice,
+.empty-list {
+  margin: 8px 4px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.8;
+}
+
 .surah-list {
-  height: calc(100% - 86px);
+  flex: 1;
+  min-height: 0;
   overflow-y: auto;
   padding: 4px 3px 20px;
 }
@@ -208,9 +236,23 @@ select {
 }
 
 .surah-item:hover,
-.surah-item.active {
+.surah-item.active,
+.bookmark-item:hover {
   background: rgba(23, 107, 85, 0.09);
   color: var(--green);
+}
+
+.bookmark-item {
+  width: 100%;
+  display: block;
+  padding: 12px 10px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text);
+  text-align: right;
+  font-size: 13px;
 }
 
 .surah-number {
@@ -418,6 +460,30 @@ select {
 .loading-card {
   background: var(--paper);
   line-height: 1.8;
+}
+
+.retry-button {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--green);
+  color: #fff;
+}
+
+.app-footer {
+  padding: 18px 4px;
+  color: var(--muted);
+  text-align: center;
+  font-size: 12px;
+}
+
+.app-footer a {
+  color: var(--green);
+}
+
+.verse {
+  scroll-margin-top: 100px;
 }
 
 .overlay {
