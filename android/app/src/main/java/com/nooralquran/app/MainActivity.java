@@ -5,7 +5,6 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
@@ -45,18 +44,17 @@ public class MainActivity extends Activity {
             settings.setSafeBrowsingEnabled(true);
         }
 
-        webView.setWebChromeClient(new WebChromeClient());
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
-                Uri uri = request.getUrl();
-                return !isLocalAsset(uri);
+                return !isLocalAsset(request.getUrl())
+                        || !"GET".equalsIgnoreCase(request.getMethod());
             }
 
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (isLocalAsset(uri)) {
+                if (isLocalAsset(uri) && "GET".equalsIgnoreCase(request.getMethod())) {
                     String assetPath = uri.getPath().substring("/assets/".length());
                     try {
                         InputStream stream = getAssets().open(assetPath);
@@ -81,7 +79,7 @@ public class MainActivity extends Activity {
     private static boolean isLocalAsset(Uri uri) {
         if (!"https".equalsIgnoreCase(uri.getScheme())
                 || !ASSET_HOST.equalsIgnoreCase(uri.getHost())
-                || !"GET".equalsIgnoreCase("GET")) {
+                || (uri.getPort() != -1 && uri.getPort() != 443)) {
             return false;
         }
         String path = uri.getPath();
