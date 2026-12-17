@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#176b55">
   <meta name="description" content="نور القرآن؛ خواندن و شنیدن قرآن کریم همراه با ترجمه فارسی">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src https://api.alquran.cloud; media-src https://cdn.islamic.network; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>نور القرآن</title>
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22><rect width=%2264%22 height=%2264%22 rx=%2232%22 fill=%22%23176b55%22/><text x=%2232%22 y=%2243%22 text-anchor=%22middle%22 font-size=%2238%22 fill=%22white%22>ق</text></svg>">
   <link rel="stylesheet" href="styles.css">
@@ -27,7 +28,7 @@
   <main class="app-shell">
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-heading">
-        <h2>فهرست سوره‌ها</h2>
+        <h2>فهرست سورهها</h2>
         <button class="icon-button close-sidebar" id="closeSidebar" type="button" aria-label="بستن فهرست">×</button>
       </div>
       <label class="search-box">
@@ -40,7 +41,7 @@
     </aside>
 
     <section class="reader">
-      <button class="open-sidebar" id="openSidebar" type="button">☰ فهرست سوره‌ها</button>
+      <button class="open-sidebar" id="openSidebar" type="button">☰ فهرست سورهها</button>
       <div class="surah-header">
         <div>
           <p class="eyebrow" id="surahMeta">قرآن کریم</p>
@@ -55,7 +56,7 @@
               <option value="ar.minshawi">محمد صدیق منشاوی</option>
             </select>
           </label>
-          <button class="action-button" id="bookmarkButton" type="button">☆ نشان‌گذاری سوره</button>
+          <button class="action-button" id="bookmarkButton" type="button">☆ نشانگذاری سوره</button>
         </div>
       </div>
 
