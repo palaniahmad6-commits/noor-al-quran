@@ -11,6 +11,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.Collections;
@@ -73,7 +74,7 @@ public class MainActivity extends Activity {
     private static WebResourceResponse notFound() {
         return new WebResourceResponse(
                 "text/plain", "UTF-8", 404, "Not Found",
-                Collections.emptyMap(), InputStream.nullInputStream());
+                Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
     }
 
     @Override
