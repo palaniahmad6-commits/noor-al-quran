@@ -34,6 +34,8 @@
         <span aria-hidden="true">⌕</span>
         <input id="surahSearch" type="search" placeholder="جستجوی سوره..." autocomplete="off">
       </label>
+      <button class="saved-toggle" id="savedToggle" type="button" aria-pressed="false">☆ نشان‌های من</button>
+      <p class="data-notice" id="dataNotice" role="status" hidden></p>
       <div class="surah-list" id="surahList" aria-live="polite">
         <div class="loading">در حال بارگذاری فهرست...</div>
       </div>
@@ -76,6 +78,9 @@
       <div class="verses" id="verses" aria-live="polite">
         <div class="loading-card">لطفاً یک سوره را از فهرست انتخاب کنید.</div>
       </div>
+      <footer class="app-footer">
+        داده‌های متن و ترجمه از <a href="https://alquran.cloud/" target="_blank" rel="noopener noreferrer">AlQuran Cloud API</a> دریافت می‌شوند.
+      </footer>
     </section>
   </main>
 
