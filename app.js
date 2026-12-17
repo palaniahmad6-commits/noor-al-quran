@@ -168,7 +168,7 @@ function renderVerses(arabicAyahs, translatedAyahs) {
     bookmark.type = "button";
     bookmark.dataset.action = "bookmark";
     bookmark.dataset.index = String(index);
-    bookmark.textContent = `${isVerseBookmarked(index + 1) ? "★" : "☆"} نشان‌گذاری آیه · ترجمه مکارم شیرازی`;
+    bookmark.textContent = `${isVerseBookmarked(index + 1) ? "★" : "☆"} نشان‌گذاری آیه`;
     actions.append(play, bookmark);
     article.appendChild(actions);
     versesContainer.appendChild(article);
@@ -213,7 +213,7 @@ function toggleBookmark(key) {
   document.querySelectorAll('[data-action="bookmark"]').forEach((button) => {
     const number = Number(button.dataset.index) + 1;
     const keyForVerse = `verse-${activeSurah.number}-${number}`;
-    button.textContent = `${isVerseBookmarked(number) ? "★" : "☆"} نشان‌گذاری آیه · ترجمه مکارم شیرازی`;
+    button.textContent = `${isVerseBookmarked(number) ? "★" : "☆"} نشان‌گذاری آیه`;
   });
 }
 
