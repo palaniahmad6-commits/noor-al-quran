@@ -84,7 +84,7 @@ function renderSurahList(items) {
     name.textContent = surah.name;
     const ayahs = document.createElement("span");
     ayahs.className = "surah-ayat";
-    ayahs.textContent = `${surah.numberOfAyahs || "?"} آیه`;
+    ayahs.textContent = `${surah.numberOfAyahs || "?"} آیه · ترجمه مکارم شیرازی`;
     button.append(number, name, ayahs);
     button.addEventListener("click", () => {
       loadSurah(surah.number);
@@ -113,7 +113,7 @@ async function loadSurah(number) {
 
   surahTitle.textContent = activeSurah.name;
   surahMeta.textContent = activeSurah.numberOfAyahs
-    ? `${activeSurah.revelationType === "Meccan" ? "مکی" : "مدنی"} · ${activeSurah.numberOfAyahs} آیه`
+    ? `${activeSurah.revelationType === "Meccan" ? "مکی" : "مدنی"} · ${activeSurah.numberOfAyahs} آیه · ترجمه مکارم شیرازی`
     : "قرآن کریم";
   versesContainer.innerHTML = '<div class="loading-card">در حال بارگذاری آیات...</div>';
   bismillah.hidden = number === 1 || number === 9;
@@ -121,7 +121,7 @@ async function loadSurah(number) {
   updateBookmarkButton();
 
   try {
-    const data = await fetchJson(`${API_BASE}/surah/${number}/editions/quran-uthmani,fa.hedayat`);
+    const data = await fetchJson(`${API_BASE}/surah/${number}/editions/quran-uthmani,fa.makarem`);
     if (requestId !== loadRequestId) return;
     const arabicAyahs = data.data[0].ayahs;
     const translatedAyahs = data.data[1].ayahs;
@@ -168,7 +168,7 @@ function renderVerses(arabicAyahs, translatedAyahs) {
     bookmark.type = "button";
     bookmark.dataset.action = "bookmark";
     bookmark.dataset.index = String(index);
-    bookmark.textContent = `${isVerseBookmarked(index + 1) ? "★" : "☆"} نشان‌گذاری آیه`;
+    bookmark.textContent = `${isVerseBookmarked(index + 1) ? "★" : "☆"} نشان‌گذاری آیه · ترجمه مکارم شیرازی`;
     actions.append(play, bookmark);
     article.appendChild(actions);
     versesContainer.appendChild(article);
@@ -213,7 +213,7 @@ function toggleBookmark(key) {
   document.querySelectorAll('[data-action="bookmark"]').forEach((button) => {
     const number = Number(button.dataset.index) + 1;
     const keyForVerse = `verse-${activeSurah.number}-${number}`;
-    button.textContent = `${isVerseBookmarked(number) ? "★" : "☆"} نشان‌گذاری آیه`;
+    button.textContent = `${isVerseBookmarked(number) ? "★" : "☆"} نشان‌گذاری آیه · ترجمه مکارم شیرازی`;
   });
 }
 
