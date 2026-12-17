@@ -1,5 +1,6 @@
 const API_BASE = "https://api.alquran.cloud/v1";
 const AUDIO_BASE = "https://cdn.islamic.network/quran/audio/128";
+const RECITERS = Object.freeze(["ar.alafasy", "ar.abdulbasitmurattal", "ar.minshawi"]);
 const fallbackSurahNames = [
   "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
   "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
@@ -33,7 +34,8 @@ const reciterSelect = document.getElementById("reciterSelect");
 
 let surahs = [];
 let activeSurah = null;
-let activeReciter = localStorage.getItem("noor-reciter") || "ar.alafasy";
+const savedReciter = localStorage.getItem("noor-reciter");
+let activeReciter = RECITERS.includes(savedReciter) ? savedReciter : RECITERS[0];
 let fontScale = Number(localStorage.getItem("noor-font-scale")) || 28;
 let globalAyahs = [];
 let loadRequestId = 0;
@@ -42,9 +44,17 @@ document.documentElement.style.setProperty("--verse-size", `${fontScale}px`);
 reciterSelect.value = activeReciter;
 
 async function fetchJson(url) {
-  const response = await fetch(url);
+  const response = await fetch(url, {
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer"
+  });
   if (!response.ok) throw new Error(`خطا در دریافت اطلاعات (${response.status})`);
-  return response.json();
+  const data = await response.json();
+  if (!data || data.code !== 200 || !Array.isArray(data.data)) {
+    throw new Error("پاسخ سرویس قرآن معتبر نیست");
+  }
+  return data;
 }
 
 async function loadSurahs() {
@@ -218,8 +228,9 @@ function toggleBookmark(key) {
 }
 
 function playAyah(index) {
-  if (!globalAyahs[index]) return;
-  audio.src = `${AUDIO_BASE}/${activeReciter}/${globalAyahs[index]}.mp3`;
+  const ayahNumber = globalAyahs[index];
+  if (!Number.isSafeInteger(ayahNumber) || ayahNumber < 1) return;
+  audio.src = `${AUDIO_BASE}/${activeReciter}/${ayahNumber}.mp3`;
   audioPlayer.hidden = false;
   audioLabel.textContent = `سوره ${activeSurah.name} · آیه ${toArabicNumber(index + 1)}`;
   audio.play().catch(() => {
@@ -265,6 +276,10 @@ document.getElementById("fontButton").addEventListener("click", () => {
 });
 
 reciterSelect.addEventListener("change", () => {
+  if (!RECITERS.includes(reciterSelect.value)) {
+    reciterSelect.value = activeReciter;
+    return;
+  }
   activeReciter = reciterSelect.value;
   localStorage.setItem("noor-reciter", activeReciter);
 });
