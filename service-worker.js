@@ -1,4 +1,6 @@
-const CACHE_NAME = "noor-quran-shell-v1";
+const SHELL_CACHE = "noor-quran-shell-v2";
+const DATA_CACHE = "noor-quran-data-v1";
+const API_ORIGIN = "https://api.alquran.cloud";
 const ASSETS = [
   "./",
   "./index.html",
@@ -13,7 +15,7 @@ const OFFLINE_PAGE = new URL("./index.html", self.registration.scope).href;
 
 self.addEventListener("install", (event) => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
+    const cache = await caches.open(SHELL_CACHE);
     await cache.addAll(ASSETS);
     await self.skipWaiting();
   })());
@@ -23,7 +25,7 @@ self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const cacheNames = await caches.keys();
     await Promise.all(cacheNames
-      .filter((name) => name.startsWith("noor-quran-shell-") && name !== CACHE_NAME)
+      .filter((name) => name.startsWith("noor-quran-shell-") && name !== SHELL_CACHE)
       .map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
@@ -31,13 +33,35 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const request = event.request;
+  if (request.method !== "GET") return;
+
   const url = new URL(request.url);
-  if (request.method !== "GET" || url.origin !== self.location.origin || !ASSET_PATHS.has(url.pathname)) {
+  if (url.origin === API_ORIGIN) {
+    event.respondWith((async () => {
+      const cache = await caches.open(DATA_CACHE);
+      try {
+        const response = await fetch(request);
+        if (response.ok && response.type !== "opaque") {
+          try {
+            await cache.put(request, response.clone());
+          } catch (error) {
+            console.warn("ذخیرهٔ آفلاین پاسخ قرآن انجام نشد:", error);
+          }
+        }
+        return response;
+      } catch (error) {
+        const cachedResponse = await cache.match(request);
+        if (cachedResponse) return cachedResponse;
+        throw error;
+      }
+    })());
     return;
   }
 
+  if (url.origin !== self.location.origin || !ASSET_PATHS.has(url.pathname)) return;
+
   event.respondWith((async () => {
-    const cache = await caches.open(CACHE_NAME);
+    const cache = await caches.open(SHELL_CACHE);
     try {
       const response = await fetch(request);
       if (response.ok && response.type === "basic") {
