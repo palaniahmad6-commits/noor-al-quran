@@ -31,6 +31,7 @@ const audioTime = document.getElementById("audioTime");
 const audioProgress = document.getElementById("audioProgress");
 const playButton = document.getElementById("playButton");
 const reciterSelect = document.getElementById("reciterSelect");
+const downloadOfflineButton = document.getElementById("downloadOfflineButton");
 
 let surahs = [];
 let activeSurah = null;
@@ -78,6 +79,51 @@ async function loadSurahs() {
     loadSurah(1);
   }
 }
+
+downloadOfflineButton.addEventListener("click", async () => {
+  downloadOfflineButton.disabled = true;
+  downloadOfflineButton.textContent = "در حال ذخیره ۰/۱۱۴";
+  const failedSurahs = [];
+  let nextSurah = 1;
+  let completed = 0;
+
+  try {
+    if (navigator.storage?.persist) await navigator.storage.persist();
+
+    const downloadWorker = async () => {
+      while (nextSurah <= 114) {
+        const number = nextSurah++;
+        try {
+          const result = await fetchJson(
+            `${API_BASE}/surah/${number}/editions/quran-uthmani,fa.makarem`
+          );
+          if (result.data.length !== 2
+              || !Array.isArray(result.data[0]?.ayahs)
+              || !Array.isArray(result.data[1]?.ayahs)
+              || result.data[0].ayahs.length !== result.data[1].ayahs.length) {
+            throw new Error(`پاسخ سوره ${number} کامل نیست`);
+          }
+        } catch (error) {
+          failedSurahs.push(number);
+          console.error(`ذخیرهٔ سوره ${number} ناموفق بود:`, error);
+        }
+        completed += 1;
+        downloadOfflineButton.textContent = `در حال ذخیره ${toArabicNumber(completed)}/۱۱۴`;
+      }
+    };
+
+    await Promise.all([downloadWorker(), downloadWorker()]);
+    if (failedSurahs.length) {
+      downloadOfflineButton.textContent = `ناقص: ${toArabicNumber(failedSurahs.length)} سوره`;
+      downloadOfflineButton.title = `اتصال را بررسی و دوباره تلاش کن. شماره سوره‌ها: ${failedSurahs.join(", ")}`;
+    } else {
+      downloadOfflineButton.textContent = "آیات برای آفلاین ذخیره شد ✓";
+      downloadOfflineButton.title = "متن و ترجمه آیات ذخیره شد؛ پخش صوت همچنان به اینترنت نیاز دارد.";
+    }
+  } finally {
+    downloadOfflineButton.disabled = false;
+  }
+});
 
 function renderSurahList(items) {
   surahList.innerHTML = "";
