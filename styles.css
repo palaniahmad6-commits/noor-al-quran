@@ -541,3 +541,27 @@ select {
     padding: 8px 10px;
   }
 }
+
+.topbar {
+  padding-top: max(12px, env(safe-area-inset-top));
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+
+.install-button {
+  width: auto;
+  padding: 0 10px;
+  border-radius: 12px;
+  font-size: 12px;
+}
+
+@media (max-width: 560px) {
+  .topbar .install-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: auto;
+    padding: 0 8px;
+    font-size: 11px;
+  }
+}
