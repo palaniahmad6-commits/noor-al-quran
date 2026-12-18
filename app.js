@@ -32,6 +32,41 @@ const audioProgress = document.getElementById("audioProgress");
 const playButton = document.getElementById("playButton");
 const reciterSelect = document.getElementById("reciterSelect");
 const downloadOfflineButton = document.getElementById("downloadOfflineButton");
+const installButton = document.getElementById("installButton");
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (event) => {
+  event.preventDefault();
+  deferredInstallPrompt = event;
+  installButton.textContent = "نصب";
+  installButton.title = "نصب برنامه روی این دستگاه";
+});
+
+installButton.addEventListener("click", async () => {
+  if (deferredInstallPrompt) {
+    try {
+      await deferredInstallPrompt.prompt();
+      await deferredInstallPrompt.userChoice;
+      deferredInstallPrompt = null;
+    } catch (error) {
+      console.error("نصب برنامه از این مرورگر انجام نشد:", error);
+      installButton.title = "از منوی مرورگر گزینهٔ افزودن به صفحهٔ اصلی را انتخاب کن.";
+    }
+    return;
+  }
+
+  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
+    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const instructions = isAppleMobile
+    ? "در Safari دکمهٔ Share را بزن، سپس Add to Home Screen را انتخاب کن."
+    : "در منوی مرورگر گزینهٔ Install app یا Add to Home screen را انتخاب کن.";
+  window.alert(instructions);
+});
+
+window.addEventListener("appinstalled", () => {
+  installButton.hidden = true;
+  deferredInstallPrompt = null;
+});
 
 let surahs = [];
 let activeSurah = null;
