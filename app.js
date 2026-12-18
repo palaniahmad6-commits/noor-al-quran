@@ -80,15 +80,43 @@ async function loadSurahs() {
   }
 }
 
+async function waitForOfflineCache() {
+  if (!("serviceWorker" in navigator)) {
+    throw new Error("این مرورگر ذخیره‌سازی آفلاین را پشتیبانی نمی‌کند");
+  }
+  await navigator.serviceWorker.ready;
+  if (!navigator.serviceWorker.controller) {
+    await new Promise((resolve, reject) => {
+      const timeout = window.setTimeout(() => {
+        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
+        reject(new Error("ذخیره‌سازی آفلاین هنوز آماده نشده؛ صفحه را دوباره باز کن"));
+      }, 10000);
+      const onControllerChange = () => {
+        window.clearTimeout(timeout);
+        resolve();
+      };
+      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
+      if (navigator.serviceWorker.controller) onControllerChange();
+    });
+  }
+  if (!navigator.serviceWorker.controller) {
+    throw new Error("ذخیره‌سازی آفلاین در دسترس نیست");
+  }
+}
+
 downloadOfflineButton.addEventListener("click", async () => {
   downloadOfflineButton.disabled = true;
-  downloadOfflineButton.textContent = "در حال ذخیره ۰/۱۱۴";
+  downloadOfflineButton.textContent = "آماده‌سازی آفلاین...";
+  downloadOfflineButton.title = "";
   const failedSurahs = [];
   let nextSurah = 1;
   let completed = 0;
 
   try {
+    await waitForOfflineCache();
     if (navigator.storage?.persist) await navigator.storage.persist();
+    await fetchJson(`${API_BASE}/surah`);
+    downloadOfflineButton.textContent = "در حال ذخیره ۰/۱۱۴";
 
     const downloadWorker = async () => {
       while (nextSurah <= 114) {
@@ -120,6 +148,10 @@ downloadOfflineButton.addEventListener("click", async () => {
       downloadOfflineButton.textContent = "آیات برای آفلاین ذخیره شد ✓";
       downloadOfflineButton.title = "متن و ترجمه آیات ذخیره شد؛ پخش صوت همچنان به اینترنت نیاز دارد.";
     }
+  } catch (error) {
+    console.error("ذخیرهٔ آفلاین قرآن انجام نشد:", error);
+    downloadOfflineButton.textContent = "ذخیره ناموفق بود";
+    downloadOfflineButton.title = error instanceof Error ? error.message : "اتصال اینترنت را بررسی و دوباره تلاش کن.";
   } finally {
     downloadOfflineButton.disabled = false;
   }
