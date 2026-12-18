@@ -530,3 +530,14 @@ select {
     line-height: 2;
   }
 }
+
+@media (max-width: 560px) {
+  .offline-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 150px;
+    font-size: 11px;
+    padding: 8px 10px;
+  }
+}
