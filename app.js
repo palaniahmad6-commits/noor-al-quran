@@ -335,7 +335,7 @@ if (localStorage.getItem("noor-theme") === "dark") {
 }
 
 loadSurahs();
-nif ("serviceWorker" in navigator) {
+if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch((error) => {
       console.error("ثبت نسخهٔ آفلاین انجام نشد:", error);
