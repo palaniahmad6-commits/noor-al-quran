@@ -62,6 +62,7 @@
               <option value="ar.minshawi">محمد صدیق منشاوی</option>
             </select>
           </label>
+          <button class="action-button" id="playSurahButton" type="button">▶ پخش کل سوره</button>
           <button class="action-button" id="bookmarkButton" type="button">☆ نشانگذاری سوره</button>
           <button class="action-button offline-button" id="downloadOfflineButton" type="button" aria-live="polite" title="ذخیرهٔ ترجمه و متن آیات برای مطالعه بدون اینترنت">ذخیره آیات آفلاین</button>
         </div>
@@ -84,6 +85,11 @@
       <div class="verses" id="verses" aria-live="polite">
         <div class="loading-card">لطفاً یک سوره را از فهرست انتخاب کنید.</div>
       </div>
+      <nav class="page-navigation" id="pageNavigation" aria-label="صفحه‌های سوره" hidden>
+        <button class="action-button" id="previousPageButton" type="button">صفحهٔ قبل</button>
+        <span id="pageIndicator" aria-live="polite"></span>
+        <button class="action-button" id="nextPageButton" type="button">صفحهٔ بعد</button>
+      </nav>
     </section>
   </main>
 

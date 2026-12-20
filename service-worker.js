@@ -1,4 +1,4 @@
-const SHELL_CACHE = "noor-quran-shell-v2";
+const SHELL_CACHE = "noor-quran-shell-v3";
 const DATA_CACHE = "noor-quran-data-v1";
 const API_ORIGIN = "https://api.alquran.cloud";
 const ASSETS = [
@@ -8,7 +8,8 @@ const ASSETS = [
   "./styles.css",
   "./manifest.webmanifest",
   "./icons/icon-192.png",
-  "./icons/icon-512.png"
+  "./icons/icon-512.png",
+  "./fonts/UthmanTN1-Ver10.woff2"
 ];
 const ASSET_PATHS = new Set(ASSETS.map((asset) => new URL(asset, self.registration.scope).pathname));
 const OFFLINE_PAGE = new URL("./index.html", self.registration.scope).href;

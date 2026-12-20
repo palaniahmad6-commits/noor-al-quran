@@ -10,6 +10,13 @@
   --verse-size: 28px;
 }
 
+@font-face {
+  font-family: "Uthman Taha";
+  src: url("./fonts/UthmanTN1-Ver10.woff2") format("woff2");
+  font-display: swap;
+  font-weight: normal;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -366,7 +373,7 @@ select {
 }
 
 .arabic {
-  font-family: "Traditional Arabic", "Noto Naskh Arabic", Georgia, serif;
+  font-family: "Uthman Taha", "Traditional Arabic", "Noto Naskh Arabic", Georgia, serif;
   font-size: var(--verse-size);
   line-height: 2.15;
   text-align: justify;
@@ -413,6 +420,44 @@ select {
   color: var(--muted);
   text-align: center;
   padding: 24px 10px;
+}
+
+.page-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin: 18px auto 0;
+  color: var(--muted);
+}
+
+.page-navigation button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.page-sheet {
+  min-height: 260px;
+  animation: page-in 0.18s ease-out;
+}
+
+.verses {
+  touch-action: pan-y;
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0.7;
+    transform: translateX(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.page-sheet .verse:last-child {
+  border-bottom: 0;
 }
 
 .loading-card {
@@ -501,6 +546,29 @@ select {
     display: none;
   }
 
+  .page-navigation .action-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
+  .page-navigation {
+    gap: 8px;
+    font-size: 12px;
+  }
+
+  #playSurahButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 140px;
+    white-space: nowrap;
+    padding: 8px 10px;
+    font-size: 11px;
+  }
+
   .top-actions {
     gap: 5px;
   }
@@ -518,6 +586,16 @@ select {
     font-size: 23px;
   }
 
+  .reader-actions {
+    max-width: 62%;
+  }
+
+  .reader-actions .action-button {
+    max-width: 100%;
+    text-overflow: ellipsis;
+    overflow: hidden;
+  }
+
   .reciter-select select {
     max-width: 145px;
   }
@@ -527,7 +605,7 @@ select {
   }
 
   .arabic {
-    line-height: 2;
+    line-height: 1.9;
   }
 }
 

@@ -85,7 +85,8 @@ public class MainActivity extends Activity {
         String path = uri.getPath();
         return "/assets/index.html".equals(path)
                 || "/assets/app.js".equals(path)
-                || "/assets/styles.css".equals(path);
+                || "/assets/styles.css".equals(path)
+                || "/assets/fonts/UthmanTN1-Ver10.woff2".equals(path);
     }
 
     private static boolean isAllowedRemoteRequest(Uri uri, String method) {
@@ -101,6 +102,7 @@ public class MainActivity extends Activity {
         if (path.endsWith(".html")) return "text/html";
         if (path.endsWith(".js")) return "application/javascript";
         if (path.endsWith(".css")) return "text/css";
+        if (path.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
     }
 

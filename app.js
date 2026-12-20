@@ -1,5 +1,6 @@
 const API_BASE = "https://api.alquran.cloud/v1";
 const AUDIO_BASE = "https://cdn.islamic.network/quran/audio/128";
+const SURAH_AUDIO_BASE = "https://cdn.islamic.network/quran/audio-surah/128";
 const RECITERS = Object.freeze(["ar.alafasy", "ar.abdulbasitmurattal", "ar.minshawi"]);
 const fallbackSurahNames = [
   "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
@@ -33,6 +34,11 @@ const playButton = document.getElementById("playButton");
 const reciterSelect = document.getElementById("reciterSelect");
 const downloadOfflineButton = document.getElementById("downloadOfflineButton");
 const installButton = document.getElementById("installButton");
+const playSurahButton = document.getElementById("playSurahButton");
+const pageNavigation = document.getElementById("pageNavigation");
+const previousPageButton = document.getElementById("previousPageButton");
+const nextPageButton = document.getElementById("nextPageButton");
+const pageIndicator = document.getElementById("pageIndicator");
 let deferredInstallPrompt = null;
 
 window.addEventListener("beforeinstallprompt", (event) => {
@@ -75,6 +81,8 @@ let activeReciter = RECITERS.includes(savedReciter) ? savedReciter : RECITERS[0]
 let fontScale = Number(localStorage.getItem("noor-font-scale")) || 28;
 let globalAyahs = [];
 let loadRequestId = 0;
+let renderedAyahs = [];
+let currentPageIndex = 0;
 
 document.documentElement.style.setProperty("--verse-size", `${fontScale}px`);
 reciterSelect.value = activeReciter;
@@ -217,15 +225,24 @@ function renderSurahList(items) {
   });
 }
 
+function getVersesPerPage() {
+  if (window.matchMedia("(max-width: 560px)").matches) return 3;
+  if (window.matchMedia("(max-width: 900px)").matches) return 5;
+  return 8;
+}
+
 async function loadSurah(number) {
   activeSurah = surahs.find((surah) => surah.number === number);
   if (!activeSurah) return;
   const requestId = ++loadRequestId;
+  renderedAyahs = [];
+  currentPageIndex = 0;
 
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
   audioPlayer.hidden = true;
+  pageNavigation.hidden = true;
   audioProgress.value = "0";
   audioTime.textContent = "0:00";
   playButton.textContent = "▶";
@@ -257,12 +274,28 @@ async function loadSurah(number) {
 }
 
 function renderVerses(arabicAyahs, translatedAyahs) {
-  versesContainer.innerHTML = "";
-  arabicAyahs.forEach((ayah, index) => {
+  renderedAyahs = arabicAyahs.map((ayah, index) => ({
+    ayah,
+    translation: translatedAyahs[index]?.text || "",
+    index
+  }));
+  currentPageIndex = 0;
+  renderCurrentPage();
+}
+
+function renderCurrentPage() {
+  const pageSize = getVersesPerPage();
+  const pageCount = Math.ceil(renderedAyahs.length / pageSize);
+  const start = currentPageIndex * pageSize;
+  const page = renderedAyahs.slice(start, start + pageSize);
+  const sheet = document.createElement("section");
+  sheet.className = "page-sheet";
+  sheet.setAttribute("aria-label", `صفحه ${currentPageIndex + 1} از ${pageCount}`);
+
+  page.forEach(({ ayah, translation, index }) => {
     const article = document.createElement("article");
     article.className = "verse";
     article.dataset.ayahNumber = ayah.numberInSurah;
-    const translation = translatedAyahs[index]?.text || "";
 
     const arabic = document.createElement("div");
     arabic.className = "arabic";
@@ -271,8 +304,8 @@ function renderVerses(arabicAyahs, translatedAyahs) {
     mark.className = "verse-mark";
     mark.textContent = toArabicNumber(ayah.numberInSurah);
     arabic.appendChild(mark);
-
     article.appendChild(arabic);
+
     if (translation) {
       const translationElement = document.createElement("p");
       translationElement.className = "translation";
@@ -291,12 +324,53 @@ function renderVerses(arabicAyahs, translatedAyahs) {
     bookmark.type = "button";
     bookmark.dataset.action = "bookmark";
     bookmark.dataset.index = String(index);
-    bookmark.textContent = `${isVerseBookmarked(index + 1) ? "★" : "☆"} نشان‌گذاری آیه`;
+    bookmark.dataset.ayahNumber = String(ayah.numberInSurah);
+    bookmark.textContent = `${isVerseBookmarked(ayah.numberInSurah) ? "★" : "☆"} نشان‌گذاری آیه`;
     actions.append(play, bookmark);
     article.appendChild(actions);
-    versesContainer.appendChild(article);
+    sheet.appendChild(article);
   });
+
+  versesContainer.replaceChildren(sheet);
+  pageNavigation.hidden = pageCount <= 1;
+  pageIndicator.textContent = `صفحهٔ ${toArabicNumber(currentPageIndex + 1)} از ${toArabicNumber(pageCount)} · آیات ${toArabicNumber(start + 1)} تا ${toArabicNumber(Math.min(start + page.length, renderedAyahs.length))}`;
+  previousPageButton.disabled = currentPageIndex === 0;
+  nextPageButton.disabled = currentPageIndex >= pageCount - 1;
 }
+
+function changePage(delta) {
+  const pageCount = Math.ceil(renderedAyahs.length / getVersesPerPage());
+  const nextIndex = currentPageIndex + delta;
+  if (nextIndex < 0 || nextIndex >= pageCount) return;
+  currentPageIndex = nextIndex;
+  renderCurrentPage();
+  versesContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+let swipeStart = null;
+versesContainer.addEventListener("pointerdown", (event) => {
+  if (event.pointerType === "mouse") return;
+  swipeStart = { x: event.clientX, y: event.clientY };
+});
+
+versesContainer.addEventListener("pointerup", (event) => {
+  if (!swipeStart) return;
+  const deltaX = event.clientX - swipeStart.x;
+  const deltaY = event.clientY - swipeStart.y;
+  swipeStart = null;
+  if (Math.abs(deltaX) < 70 || Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
+  changePage(deltaX < 0 ? 1 : -1);
+});
+
+versesContainer.addEventListener("pointercancel", () => {
+  swipeStart = null;
+});
+
+document.addEventListener("keydown", (event) => {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest("input, select, textarea, button")) return;
+  if (event.key === "PageDown" || event.key === "ArrowLeft") changePage(1);
+  if (event.key === "PageUp" || event.key === "ArrowRight") changePage(-1);
+});
 
 function toArabicNumber(value) {
   return String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
@@ -334,8 +408,7 @@ function toggleBookmark(key) {
   localStorage.setItem("noor-bookmarks", JSON.stringify(bookmarks));
   updateBookmarkButton();
   document.querySelectorAll('[data-action="bookmark"]').forEach((button) => {
-    const number = Number(button.dataset.index) + 1;
-    const keyForVerse = `verse-${activeSurah.number}-${number}`;
+    const number = Number(button.dataset.ayahNumber);
     button.textContent = `${isVerseBookmarked(number) ? "★" : "☆"} نشان‌گذاری آیه`;
   });
 }
@@ -350,6 +423,36 @@ function playAyah(index) {
     playButton.textContent = "▶";
   });
 }
+
+playSurahButton.addEventListener("click", () => {
+  if (!activeSurah || !RECITERS.includes(activeReciter)) return;
+  audio.src = `${SURAH_AUDIO_BASE}/${activeReciter}/${activeSurah.number}.mp3`;
+  audioPlayer.hidden = false;
+  audioLabel.textContent = `تلاوت کامل سوره ${activeSurah.name}`;
+  audioTime.textContent = "0:00";
+  audioProgress.value = "0";
+  audio.play().catch((error) => {
+    playButton.textContent = "▶";
+    console.error("پخش کامل سوره انجام نشد:", error);
+  });
+});
+
+previousPageButton.addEventListener("click", () => changePage(-1));
+nextPageButton.addEventListener("click", () => changePage(1));
+
+let resizeTimer = 0;
+window.addEventListener("resize", () => {
+  if (!renderedAyahs.length) return;
+  const firstAyahNumber = Number(versesContainer.querySelector(".verse")?.dataset.ayahNumber);
+  const currentSurahNumber = activeSurah?.number;
+  window.clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    if (activeSurah?.number !== currentSurahNumber) return;
+    const firstAyahIndex = renderedAyahs.findIndex(({ ayah }) => ayah.numberInSurah === firstAyahNumber);
+    currentPageIndex = Math.floor(Math.max(firstAyahIndex, 0) / getVersesPerPage());
+    renderCurrentPage();
+  }, 150);
+});
 
 surahSearch.addEventListener("input", () => {
   const query = surahSearch.value.trim();
