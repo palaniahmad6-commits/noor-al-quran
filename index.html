@@ -1,0 +1,260 @@
+
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#104235">
+<title>نور القرآن</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <div class="topline">
+      <div>
+        <div class="brand">نور القرآن</div>
+        <div class="subbrand">رفیق آرامِ لحظه‌های تلاوت و تدبّر</div>
+      </div>
+      <button class="round" id="themeQuick" aria-label="تغییر حالت نمایش">☾</button>
+    </div>
+    <div class="welcome">
+      <h1>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</h1>
+      <p>قرآن کریم همراه با ترجمهٔ فارسیِ معانی آیات</p>
+    </div>
+    <div class="ornament"></div>
+  </header>
+
+  <main class="content">
+    <section id="homeView">
+      <button class="card continue" id="continueBtn">
+        <span>
+          <strong>ادامهٔ مطالعه</strong>
+          <small id="lastReadText">هنوز مطالعه‌ای ثبت نشده است</small>
+        </span>
+        <span class="play">‹</span>
+      </button>
+
+      <div class="stats">
+        <div class="stat"><b>۱۱۴</b><span>سوره</span></div>
+        <div class="stat"><b>۳۰</b><span>جزء</span></div>
+        <div class="stat"><b id="readPercent">۰٪</b><span>پیشرفت ختم</span></div>
+      </div>
+
+      <div class="section-head"><h2>دسترسی سریع</h2></div>
+      <div class="card quick-grid">
+        <button class="action primary" id="openSurahs">فهرست سوره‌ها</button>
+        <button class="action" id="openJuz">فهرست جزءها</button>
+        <button class="action" id="openGlobalSearch">جست‌وجوی کل قرآن</button>
+        <button class="action" id="downloadAll">دریافت ترجمهٔ کامل برای آفلاین</button>
+        <div id="downloadStatus" class="status hidden"></div>
+        <div id="downloadProgress" class="progress-wrap hidden">
+          <div id="downloadBar" class="progress"></div>
+        </div>
+      </div>
+
+      <div class="card daily-card">
+        <div class="section-head">
+          <h2>آیهٔ روز</h2>
+          <button class="small-link" id="openDaily">باز کردن آیه</button>
+        </div>
+        <div id="dailyText" class="daily-arabic">برای نمایش آیهٔ روز، در حال آماده‌سازی…</div>
+        <div id="dailyRef" class="muted"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">پیشرفت ختم قرآن</h3>
+        <div class="progress-wrap"><div id="khatmBar" class="progress"></div></div>
+        <div id="khatmText" class="muted status">۰ از ۶۲۳۶ آیه ثبت شده است.</div>
+        <button class="action" id="openMore" style="width:100%;margin-top:10px">
+          مدیریت مطالعه و تنظیمات
+        </button>
+      </div>
+
+      <div class="notice">
+        متن عربی از فایل Tanzil همراه برنامه است و بدون اینترنت نیز نمایش داده می‌شود.
+        ترجمهٔ فارسی برای دریافت نخستین‌بار به اینترنت نیاز دارد؛ پس از دریافت، روی دستگاه ذخیره می‌شود.
+      </div>
+
+      <div class="section-head">
+        <h2>سوره‌های پیشنهادی</h2>
+        <button class="small-link" id="allSurahs1">همهٔ سوره‌ها</button>
+      </div>
+      <div id="featured" class="surah-list"></div>
+    </section>
+
+    <section id="surahsView" class="hidden">
+      <div class="section-head">
+        <h2>فهرست سوره‌ها</h2>
+        <span class="muted">۱۱۴ سوره</span>
+      </div>
+      <input id="surahSearch" class="search"
+        placeholder="جست‌وجوی نام یا شمارهٔ سوره…" autocomplete="off">
+      <div id="surahList" class="surah-list"></div>
+    </section>
+
+    <section id="juzView" class="hidden">
+      <div class="section-head">
+        <h2>فهرست ۳۰ جزء قرآن</h2>
+        <span class="muted">بر اساس آغاز جزء در قرائت حفص</span>
+      </div>
+      <div class="notice">
+        هر جزء ممکن است از میان یک سوره آغاز شود و در سوره‌ای دیگر پایان یابد.
+        با انتخاب هر جزء، از آیهٔ آغازین آن وارد مطالعه می‌شوی.
+      </div>
+      <div id="juzList" class="surah-list"></div>
+    </section>
+
+    <section id="globalSearchView" class="hidden">
+      <div class="section-head"><h2>جست‌وجو در کل قرآن</h2></div>
+      <input id="globalSearchInput" class="search"
+        placeholder="عبارت عربی یا بخشی از آیه را بنویس…" autocomplete="off">
+      <div class="notice">
+        جست‌وجوی عربی در متن کامل قرآنِ همراه برنامه انجام می‌شود.
+        جست‌وجوی ترجمه فقط در ترجمه‌هایی انجام می‌شود که قبلاً روی دستگاه دریافت و ذخیره شده‌اند.
+      </div>
+      <div id="globalSearchStatus" class="muted status"></div>
+      <div id="globalSearchResults" class="surah-list"></div>
+    </section>
+
+    <section id="readerView" class="hidden">
+      <div class="reader-actions">
+        <button id="backToSurahs">→ سوره‌ها</button>
+        <button id="toggleTranslation">نمایش/پنهان‌کردن ترجمه</button>
+      </div>
+
+      <div id="readerHeader" class="reader-head">
+        <h2>در حال بارگذاری…</h2>
+        <p>لطفاً کمی صبر کنید</p>
+      </div>
+
+      <div class="reader-actions">
+        <button id="playSurah" class="primary">▶ پخش این سوره</button>
+        <button id="stopAudio">توقف صوت</button>
+      </div>
+
+      <audio id="audioPlayer" controls preload="none"></audio>
+      <div id="audioStatus" class="muted status"></div>
+
+      <input id="ayahSearch" class="search"
+        placeholder="جست‌وجو در آیات این سوره…" autocomplete="off">
+
+      <div id="readerStatus" class="notice hidden"></div>
+      <div id="verses"></div>
+
+      <div class="reader-actions">
+        <button id="prevSurah">سورهٔ قبلی</button>
+        <button id="nextSurah" class="primary">سورهٔ بعدی</button>
+      </div>
+    </section>
+
+    <section id="bookmarksView" class="hidden">
+      <div class="section-head"><h2>نشانک‌های من</h2></div>
+      <div id="bookmarkList"></div>
+    </section>
+
+    <section id="moreView" class="hidden">
+      <div class="section-head"><h2>مطالعه، آموزش و تنظیمات</h2></div>
+
+      <div class="card">
+        <h3 class="card-title">یادداشت‌های آیات</h3>
+        <div id="notesList"></div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">تمرین حفظ و شناخت سوره</h3>
+        <p class="muted">یک آیه نمایش داده می‌شود؛ نام سوره را حدس بزن.</p>
+        <div id="quizAyah" class="daily-arabic">برای شروع، دکمه را بزن.</div>
+        <div id="quizOptions" class="quiz-options"></div>
+        <div id="quizFeedback" class="status"></div>
+        <button id="newQuiz" class="action primary" style="width:100%;margin-top:12px">
+          سؤال جدید
+        </button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">تنظیمات نمایش</h3>
+        <label class="settings-row">
+          اندازهٔ متن عربی
+          <input id="fontSize" type="range" min="20" max="40" step="1" value="27">
+        </label>
+        <label class="settings-row">
+          قاری
+          <select id="reciterSelect">
+            <option value="1">مشاری العفاسی</option>
+            <option value="2">ابوبکر شاطری</option>
+            <option value="3">ناصر القطامی</option>
+            <option value="4">یاسر الدوسری</option>
+            <option value="5">هانی الرفاعی</option>
+          </select>
+        </label>
+        <label class="settings-row">
+          سرعت پخش
+          <select id="audioSpeed">
+            <option value="0.75">۰٫۷۵ برابر</option>
+            <option value="1" selected>معمولی</option>
+            <option value="1.25">۱٫۲۵ برابر</option>
+            <option value="1.5">۱٫۵ برابر</option>
+          </select>
+        </label>
+        <div class="settings-row">
+          <span>حالت شب</span>
+          <button id="themeSettings">تغییر حالت</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">پشتیبان‌گیری</h3>
+        <p class="muted">
+          نشانک‌ها، یادداشت‌ها، آخرین محل مطالعه و وضعیت ختم را در یک فایل پشتیبان ذخیره کن.
+        </p>
+        <button class="action primary" id="exportBackup" style="width:100%">
+          ساخت فایل پشتیبان
+        </button>
+        <button class="action" id="importBackupBtn" style="width:100%;margin-top:8px">
+          بازیابی فایل پشتیبان
+        </button>
+        <input id="importBackupFile" class="hidden" type="file" accept="application/json">
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">تفسیر و منابع</h3>
+        <p class="muted">
+          متن تفسیر و شأن نزول در این بسته به‌صورت محلی قرار داده نشده است
+          تا مطلبی بدون منبع معتبر به نام قرآن یا مفسران نسبت داده نشود.
+          برای هر آیه می‌توانی صفحهٔ تفسیر آن را در Quran.com باز کنی.
+        </p>
+        <p><a href="https://quran.com" target="_blank" rel="noopener">ورود به قرآن‌دات‌کام</a></p>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">درباره و مجوز داده‌ها</h3>
+        <p class="muted">
+          متن عربی: Tanzil Project، نسخهٔ ساده؛ متن بدون تغییر نگهداری شده است.
+          ترجمه: مرکز ترجمهٔ روّاد با شناسهٔ fa-ih از سرویس Quran JSON / QuranEnc دریافت می‌شود.
+          پیش از انتشار عمومی، شرایط مجوز ترجمه باید بررسی شود.
+        </p>
+        <p>
+          <a href="https://tanzil.net/docs/Text_License" target="_blank" rel="noopener">مجوز متن Tanzil</a>
+          ·
+          <a href="https://quranenc.com/fa/home/api" target="_blank" rel="noopener">شرایط QuranEnc</a>
+        </p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<nav class="bottom">
+  <div class="bottom-inner">
+    <button class="tab active" data-view="homeView"><span>⌂</span>خانه</button>
+    <button class="tab" data-view="surahsView"><span>☷</span>سوره‌ها</button>
+    <button class="tab" data-view="juzView"><span>۳۰</span>جزءها</button>
+    <button class="tab" data-view="bookmarksView"><span>☆</span>نشانک‌ها</button>
+    <button class="tab" data-view="moreView"><span>⚙</span>بیشتر</button>
+  </div>
+</nav>
+
+<div id="toast" class="toast hidden" role="status"></div>
+<script src="app.js"></script>
+</body>
+</html>
