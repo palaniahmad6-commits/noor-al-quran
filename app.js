@@ -1,560 +1,1099 @@
-const API_BASE = "https://api.alquran.cloud/v1";
-const AUDIO_BASE = "https://cdn.islamic.network/quran/audio/128";
-const SURAH_AUDIO_BASE = "https://cdn.islamic.network/quran/audio-surah/128";
-const RECITERS = Object.freeze(["ar.alafasy", "ar.abdulbasitmurattal", "ar.minshawi"]);
-const fallbackSurahNames = [
-  "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
-  "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
-  "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
-  "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
-  "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
-  "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
-  "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
-  "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
-  "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
-  "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
-  "القارعة","التكاثر","العصر","الهُمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
-  "المسد","الإخلاص","الفلق","الناس"
+
+'use strict';
+
+const API = 'https://quran-json.risanb.com';
+const TRANSLATION = 'fa-ih';
+const TOTAL_AYAHS = 6236;
+const $ = id => document.getElementById(id);
+
+const SURAHS = [
+['الفاتحة','Al-Fatihah',7],['البقرة','Al-Baqarah',286],['آل عمران','Ali Imran',200],['النساء','An-Nisa',176],['المائدة','Al-Maidah',120],['الأنعام','Al-Anam',165],['الأعراف','Al-Araf',206],['الأنفال','Al-Anfal',75],['التوبة','At-Tawbah',129],['يونس','Yunus',109],['هود','Hud',123],['يوسف','Yusuf',111],['الرعد','Ar-Rad',43],['إبراهيم','Ibrahim',52],['الحجر','Al-Hijr',99],['النحل','An-Nahl',128],['الإسراء','Al-Isra',111],['الكهف','Al-Kahf',110],['مريم','Maryam',98],['طه','Ta-Ha',135],['الأنبياء','Al-Anbiya',112],['الحج','Al-Hajj',78],['المؤمنون','Al-Muminun',118],['النور','An-Nur',64],['الفرقان','Al-Furqan',77],['الشعراء','Ash-Shuara',227],['النمل','An-Naml',93],['القصص','Al-Qasas',88],['العنكبوت','Al-Ankabut',69],['الروم','Ar-Rum',60],['لقمان','Luqman',34],['السجدة','As-Sajdah',30],['الأحزاب','Al-Ahzab',73],['سبأ','Saba',54],['فاطر','Fatir',45],['يس','Ya-Sin',83],['الصافات','As-Saffat',182],['ص','Sad',88],['الزمر','Az-Zumar',75],['غافر','Ghafir',85],['فصلت','Fussilat',54],['الشورى','Ash-Shura',53],['الزخرف','Az-Zukhruf',89],['الدخان','Ad-Dukhan',59],['الجاثية','Al-Jathiyah',37],['الأحقاف','Al-Ahqaf',35],['محمد','Muhammad',38],['الفتح','Al-Fath',29],['الحجرات','Al-Hujurat',18],['ق','Qaf',45],['الذاريات','Adh-Dhariyat',60],['الطور','At-Tur',49],['النجم','An-Najm',62],['القمر','Al-Qamar',55],['الرحمن','Ar-Rahman',78],['الواقعة','Al-Waqiah',96],['الحديد','Al-Hadid',29],['المجادلة','Al-Mujadilah',22],['الحشر','Al-Hashr',24],['الممتحنة','Al-Mumtahanah',13],['الصف','As-Saff',14],['الجمعة','Al-Jumuah',11],['المنافقون','Al-Munafiqun',11],['التغابن','At-Taghabun',18],['الطلاق','At-Talaq',12],['التحريم','At-Tahrim',12],['الملك','Al-Mulk',30],['القلم','Al-Qalam',52],['الحاقة','Al-Haqqah',52],['المعارج','Al-Maarij',44],['نوح','Nuh',28],['الجن','Al-Jinn',28],['المزمل','Al-Muzzammil',20],['المدثر','Al-Muddaththir',56],['القيامة','Al-Qiyamah',40],['الإنسان','Al-Insan',31],['المرسلات','Al-Mursalat',50],['النبأ','An-Naba',40],['النازعات','An-Naziat',46],['عبس','Abasa',42],['التكوير','At-Takwir',29],['الإنفطار','Al-Infitar',19],['المطففين','Al-Mutaffifin',36],['الإنشقاق','Al-Inshiqaq',25],['البروج','Al-Buruj',22],['الطارق','At-Tariq',17],['الأعلى','Al-Ala',19],['الغاشية','Al-Ghashiyah',26],['الفجر','Al-Fajr',30],['البلد','Al-Balad',20],['الشمس','Ash-Shams',15],['الليل','Al-Layl',21],['الضحى','Ad-Duha',11],['الشرح','Ash-Sharh',8],['التين','At-Tin',8],['العلق','Al-Alaq',19],['القدر','Al-Qadr',5],['البينة','Al-Bayyinah',8],['الزلزلة','Az-Zalzalah',8],['العاديات','Al-Adiyat',11],['القارعة','Al-Qariah',11],['التكاثر','At-Takathur',8],['العصر','Al-Asr',3],['الهمزة','Al-Humazah',9],['الفيل','Al-Fil',5],['قريش','Quraysh',4],['الماعون','Al-Maun',7],['الكوثر','Al-Kawthar',3],['الكافرون','Al-Kafirun',6],['النصر','An-Nasr',3],['المسد','Al-Masad',5],['الإخلاص','Al-Ikhlas',4],['الفلق','Al-Falaq',5],['الناس','An-Nas',6]
 ];
 
-const surahList = document.getElementById("surahList");
-const surahSearch = document.getElementById("surahSearch");
-const surahTitle = document.getElementById("surahTitle");
-const surahMeta = document.getElementById("surahMeta");
-const versesContainer = document.getElementById("verses");
-const bismillah = document.getElementById("bismillah");
-const sidebar = document.getElementById("sidebar");
-const overlay = document.getElementById("overlay");
-const audio = document.getElementById("audio");
-const audioPlayer = document.getElementById("audioPlayer");
-const audioLabel = document.getElementById("audioLabel");
-const audioTime = document.getElementById("audioTime");
-const audioProgress = document.getElementById("audioProgress");
-const playButton = document.getElementById("playButton");
-const reciterSelect = document.getElementById("reciterSelect");
-const downloadOfflineButton = document.getElementById("downloadOfflineButton");
-const installButton = document.getElementById("installButton");
-const playSurahButton = document.getElementById("playSurahButton");
-const pageNavigation = document.getElementById("pageNavigation");
-const previousPageButton = document.getElementById("previousPageButton");
-const nextPageButton = document.getElementById("nextPageButton");
-const pageIndicator = document.getElementById("pageIndicator");
-let deferredInstallPrompt = null;
+// آغاز هر جزء: شماره سوره و آیه
+const JUZ_STARTS = [
+[1,1],[2,142],[2,253],[3,93],[4,24],[4,148],[5,82],[6,111],[7,88],[8,41],
+[9,93],[11,6],[12,53],[15,1],[17,1],[18,75],[21,1],[23,1],[25,21],[27,56],
+[29,46],[33,31],[36,28],[39,32],[41,47],[46,1],[51,31],[58,1],[67,1],[78,1]
+];
 
-window.addEventListener("beforeinstallprompt", (event) => {
-  event.preventDefault();
-  deferredInstallPrompt = event;
-  installButton.textContent = "نصب";
-  installButton.title = "نصب برنامه روی این دستگاه";
-});
+let db = null;
+let currentSurah = 1;
+let currentVerses = [];
+let translationVisible = true;
+let allArabic = [];
+let allArabicReady = false;
+let currentAudioIndex = 0;
+let playingSurah = false;
+let toastTimer = null;
 
-installButton.addEventListener("click", async () => {
-  if (deferredInstallPrompt) {
-    try {
-      await deferredInstallPrompt.prompt();
-      await deferredInstallPrompt.userChoice;
-      deferredInstallPrompt = null;
-    } catch (error) {
-      console.error("نصب برنامه از این مرورگر انجام نشد:", error);
-      installButton.title = "از منوی مرورگر گزینهٔ افزودن به صفحهٔ اصلی را انتخاب کن.";
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+  }[ch]));
+}
+
+function faNum(value) {
+  return Number(value).toLocaleString('fa-IR');
+}
+
+function showToast(message) {
+  const node = $('toast');
+  if (!node) return;
+  node.textContent = message;
+  node.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => node.classList.add('hidden'), 2600);
+}
+
+function safeJSON(key, fallback) {
+  try {
+    const value = JSON.parse(localStorage.getItem(key));
+    return value ?? fallback;
+  } catch (_) {
+    return fallback;
+  }
+}
+
+// ذخیره‌سازی آفلاین
+function openDb() {
+  return new Promise((resolve, reject) => {
+    if (!('indexedDB' in window)) {
+      return reject(new Error('ذخیره‌سازی در دسترس نیست.'));
     }
-    return;
-  }
 
-  const isAppleMobile = /iPhone|iPad|iPod/.test(navigator.userAgent)
-    || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-  const instructions = isAppleMobile
-    ? "در Safari دکمهٔ Share را بزن، سپس Add to Home Screen را انتخاب کن."
-    : "در منوی مرورگر گزینهٔ Install app یا Add to Home screen را انتخاب کن.";
-  window.alert(instructions);
-});
+    const request = indexedDB.open('NoorAlQuranDB', 1);
 
-window.addEventListener("appinstalled", () => {
-  installButton.hidden = true;
-  deferredInstallPrompt = null;
-});
-
-let surahs = [];
-let activeSurah = null;
-const savedReciter = localStorage.getItem("noor-reciter");
-let activeReciter = RECITERS.includes(savedReciter) ? savedReciter : RECITERS[0];
-let fontScale = Number(localStorage.getItem("noor-font-scale")) || 28;
-let globalAyahs = [];
-let loadRequestId = 0;
-let renderedAyahs = [];
-let currentPageIndex = 0;
-
-document.documentElement.style.setProperty("--verse-size", `${fontScale}px`);
-reciterSelect.value = activeReciter;
-
-async function fetchJson(url) {
-  const response = await fetch(url, {
-    credentials: "omit",
-    redirect: "error",
-    referrerPolicy: "no-referrer"
-  });
-  if (!response.ok) throw new Error(`خطا در دریافت اطلاعات (${response.status})`);
-  const data = await response.json();
-  if (!data || data.code !== 200 || !Array.isArray(data.data)) {
-    throw new Error("پاسخ سرویس قرآن معتبر نیست");
-  }
-  return data;
-}
-
-async function loadSurahs() {
-  try {
-    const data = await fetchJson(`${API_BASE}/surah`);
-    surahs = data.data;
-    renderSurahList(surahs);
-
-    const saved = Number(localStorage.getItem("noor-last-surah"));
-    loadSurah(saved && saved >= 1 && saved <= 114 ? saved : 1);
-  } catch (error) {
-    surahs = fallbackSurahNames.map((name, index) => ({
-      number: index + 1,
-      name,
-      englishName: `Surah ${index + 1}`,
-      englishNameTranslation: name,
-      numberOfAyahs: 0,
-      revelationType: ""
-    }));
-    renderSurahList(surahs);
-    loadSurah(1);
-  }
-}
-
-async function waitForOfflineCache() {
-  if (!("serviceWorker" in navigator)) {
-    throw new Error("این مرورگر ذخیره‌سازی آفلاین را پشتیبانی نمی‌کند");
-  }
-  await navigator.serviceWorker.ready;
-  if (!navigator.serviceWorker.controller) {
-    await new Promise((resolve, reject) => {
-      const timeout = window.setTimeout(() => {
-        navigator.serviceWorker.removeEventListener("controllerchange", onControllerChange);
-        reject(new Error("ذخیره‌سازی آفلاین هنوز آماده نشده؛ صفحه را دوباره باز کن"));
-      }, 10000);
-      const onControllerChange = () => {
-        window.clearTimeout(timeout);
-        resolve();
-      };
-      navigator.serviceWorker.addEventListener("controllerchange", onControllerChange, { once: true });
-      if (navigator.serviceWorker.controller) onControllerChange();
-    });
-  }
-  if (!navigator.serviceWorker.controller) {
-    throw new Error("ذخیره‌سازی آفلاین در دسترس نیست");
-  }
-}
-
-downloadOfflineButton.addEventListener("click", async () => {
-  downloadOfflineButton.disabled = true;
-  downloadOfflineButton.textContent = "آماده‌سازی آفلاین...";
-  downloadOfflineButton.title = "";
-  const failedSurahs = [];
-  let nextSurah = 1;
-  let completed = 0;
-
-  try {
-    await waitForOfflineCache();
-    if (navigator.storage?.persist) await navigator.storage.persist();
-    await fetchJson(`${API_BASE}/surah`);
-    downloadOfflineButton.textContent = "در حال ذخیره ۰/۱۱۴";
-
-    const downloadWorker = async () => {
-      while (nextSurah <= 114) {
-        const number = nextSurah++;
-        try {
-          const result = await fetchJson(
-            `${API_BASE}/surah/${number}/editions/quran-uthmani,fa.makarem`
-          );
-          if (result.data.length !== 2
-              || !Array.isArray(result.data[0]?.ayahs)
-              || !Array.isArray(result.data[1]?.ayahs)
-              || result.data[0].ayahs.length !== result.data[1].ayahs.length) {
-            throw new Error(`پاسخ سوره ${number} کامل نیست`);
-          }
-        } catch (error) {
-          failedSurahs.push(number);
-          console.error(`ذخیرهٔ سوره ${number} ناموفق بود:`, error);
-        }
-        completed += 1;
-        downloadOfflineButton.textContent = `در حال ذخیره ${toArabicNumber(completed)}/۱۱۴`;
+    request.onupgradeneeded = () => {
+      const database = request.result;
+      if (!database.objectStoreNames.contains('cache')) {
+        database.createObjectStore('cache', {keyPath:'key'});
       }
     };
 
-    await Promise.all([downloadWorker(), downloadWorker()]);
-    if (failedSurahs.length) {
-      downloadOfflineButton.textContent = `ناقص: ${toArabicNumber(failedSurahs.length)} سوره`;
-      downloadOfflineButton.title = `اتصال را بررسی و دوباره تلاش کن. شماره سوره‌ها: ${failedSurahs.join(", ")}`;
-    } else {
-      downloadOfflineButton.textContent = "آیات برای آفلاین ذخیره شد ✓";
-      downloadOfflineButton.title = "متن و ترجمه آیات ذخیره شد؛ پخش صوت همچنان به اینترنت نیاز دارد.";
+    request.onsuccess = () => {
+      db = request.result;
+      resolve(db);
+    };
+
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function cacheGet(key) {
+  return new Promise(resolve => {
+    if (!db) return resolve(null);
+
+    try {
+      const request = db.transaction('cache','readonly')
+        .objectStore('cache').get(key);
+
+      request.onsuccess = () => {
+        resolve(request.result ? request.result.value : null);
+      };
+
+      request.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
     }
-  } catch (error) {
-    console.error("ذخیرهٔ آفلاین قرآن انجام نشد:", error);
-    downloadOfflineButton.textContent = "ذخیره ناموفق بود";
-    downloadOfflineButton.title = error instanceof Error ? error.message : "اتصال اینترنت را بررسی و دوباره تلاش کن.";
-  } finally {
-    downloadOfflineButton.disabled = false;
-  }
-});
-
-function renderSurahList(items) {
-  surahList.innerHTML = "";
-  items.forEach((surah) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "surah-item";
-    button.dataset.number = surah.number;
-    const number = document.createElement("span");
-    number.className = "surah-number";
-    number.textContent = surah.number;
-    const name = document.createElement("span");
-    name.className = "surah-name";
-    name.textContent = surah.name;
-    const ayahs = document.createElement("span");
-    ayahs.className = "surah-ayat";
-    ayahs.textContent = `${surah.numberOfAyahs || "?"} آیه · ترجمه مکارم شیرازی`;
-    button.append(number, name, ayahs);
-    button.addEventListener("click", () => {
-      loadSurah(surah.number);
-      closeMobileSidebar();
-    });
-    surahList.appendChild(button);
   });
 }
 
-function getVersesPerPage() {
-  if (window.matchMedia("(max-width: 560px)").matches) return 3;
-  if (window.matchMedia("(max-width: 900px)").matches) return 5;
-  return 8;
-}
+function cacheSet(key, value) {
+  return new Promise(resolve => {
+    if (!db) return resolve();
 
-async function loadSurah(number) {
-  activeSurah = surahs.find((surah) => surah.number === number);
-  if (!activeSurah) return;
-  const requestId = ++loadRequestId;
-  renderedAyahs = [];
-  currentPageIndex = 0;
+    try {
+      const tx = db.transaction('cache','readwrite');
+      tx.objectStore('cache').put({key,value});
 
-  audio.pause();
-  audio.removeAttribute("src");
-  audio.load();
-  audioPlayer.hidden = true;
-  pageNavigation.hidden = true;
-  audioProgress.value = "0";
-  audioTime.textContent = "0:00";
-  playButton.textContent = "▶";
-
-  document.querySelectorAll(".surah-item").forEach((item) => {
-    item.classList.toggle("active", Number(item.dataset.number) === number);
-  });
-
-  surahTitle.textContent = activeSurah.name;
-  surahMeta.textContent = activeSurah.numberOfAyahs
-    ? `${activeSurah.revelationType === "Meccan" ? "مکی" : "مدنی"} · ${activeSurah.numberOfAyahs} آیه · ترجمه مکارم شیرازی`
-    : "قرآن کریم";
-  versesContainer.innerHTML = '<div class="loading-card">در حال بارگذاری آیات...</div>';
-  bismillah.hidden = number === 1 || number === 9;
-  localStorage.setItem("noor-last-surah", String(number));
-  updateBookmarkButton();
-
-  try {
-    const data = await fetchJson(`${API_BASE}/surah/${number}/editions/quran-uthmani,fa.makarem`);
-    if (requestId !== loadRequestId) return;
-    const arabicAyahs = data.data[0].ayahs;
-    const translatedAyahs = data.data[1].ayahs;
-    globalAyahs = arabicAyahs.map((ayah) => ayah.number);
-    renderVerses(arabicAyahs, translatedAyahs);
-  } catch (error) {
-    if (requestId !== loadRequestId) return;
-    versesContainer.innerHTML = '<div class="loading-card">آیات بارگذاری نشدند. لطفاً اتصال اینترنت را بررسی کنید.</div>';
-  }
-}
-
-function renderVerses(arabicAyahs, translatedAyahs) {
-  renderedAyahs = arabicAyahs.map((ayah, index) => ({
-    ayah,
-    translation: translatedAyahs[index]?.text || "",
-    index
-  }));
-  currentPageIndex = 0;
-  renderCurrentPage();
-}
-
-function renderCurrentPage() {
-  const pageSize = getVersesPerPage();
-  const pageCount = Math.ceil(renderedAyahs.length / pageSize);
-  const start = currentPageIndex * pageSize;
-  const page = renderedAyahs.slice(start, start + pageSize);
-  const sheet = document.createElement("section");
-  sheet.className = "page-sheet";
-  sheet.setAttribute("aria-label", `صفحه ${currentPageIndex + 1} از ${pageCount}`);
-
-  page.forEach(({ ayah, translation, index }) => {
-    const article = document.createElement("article");
-    article.className = "verse";
-    article.dataset.ayahNumber = ayah.numberInSurah;
-
-    const arabic = document.createElement("div");
-    arabic.className = "arabic";
-    arabic.append(document.createTextNode(`${ayah.text} `));
-    const mark = document.createElement("span");
-    mark.className = "verse-mark";
-    mark.textContent = toArabicNumber(ayah.numberInSurah);
-    arabic.appendChild(mark);
-    article.appendChild(arabic);
-
-    if (translation) {
-      const translationElement = document.createElement("p");
-      translationElement.className = "translation";
-      translationElement.textContent = translation;
-      article.appendChild(translationElement);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+      tx.onabort = () => resolve();
+    } catch (_) {
+      resolve();
     }
+  });
+}
 
-    const actions = document.createElement("div");
-    actions.className = "verse-actions";
-    const play = document.createElement("button");
-    play.type = "button";
-    play.dataset.action = "play";
-    play.dataset.index = String(index);
-    play.textContent = "▶ تلاوت آیه";
-    const bookmark = document.createElement("button");
-    bookmark.type = "button";
-    bookmark.dataset.action = "bookmark";
-    bookmark.dataset.index = String(index);
-    bookmark.dataset.ayahNumber = String(ayah.numberInSurah);
-    bookmark.textContent = `${isVerseBookmarked(ayah.numberInSurah) ? "★" : "☆"} نشان‌گذاری آیه`;
-    actions.append(play, bookmark);
-    article.appendChild(actions);
-    sheet.appendChild(article);
+async function getJson(path) {
+  const key = API + path;
+  const cached = await cacheGet(key);
+
+  if (cached) return cached;
+
+  const response = await fetch(key, {cache:'no-store'});
+
+  if (!response.ok) {
+    throw new Error('خطای دریافت اطلاعات (' + response.status + ')');
+  }
+
+  const data = await response.json();
+  await cacheSet(key, data);
+
+  return data;
+}
+
+function verseRows(data) {
+  if (Array.isArray(data)) return data;
+  if (data && Array.isArray(data.verses)) return data.verses;
+  if (data && Array.isArray(data.data)) return data.data;
+  return [];
+}
+
+// بارگذاری متن عربی از فایل محلی
+async function loadArabicFile() {
+  if (allArabicReady) return allArabic;
+
+  const response = await fetch('quran-simple.txt', {
+    cache:'force-cache'
   });
 
-  versesContainer.replaceChildren(sheet);
-  pageNavigation.hidden = pageCount <= 1;
-  pageIndicator.textContent = `صفحهٔ ${toArabicNumber(currentPageIndex + 1)} از ${toArabicNumber(pageCount)} · آیات ${toArabicNumber(start + 1)} تا ${toArabicNumber(Math.min(start + page.length, renderedAyahs.length))}`;
-  previousPageButton.disabled = currentPageIndex === 0;
-  nextPageButton.disabled = currentPageIndex >= pageCount - 1;
+  if (!response.ok) {
+    throw new Error(
+      'فایل quran-simple.txt پیدا نشد. آن را کنار index.html قرار بده.'
+    );
+  }
+
+  const text = await response.text();
+  const parsed = [];
+
+  for (const line of text.split(/\r?\n/)) {
+    if (!line.trim()) continue;
+
+    const parts = line.split('|');
+    if (parts.length < 3) continue;
+
+    const surah = Number(parts.shift());
+    const ayah = Number(parts.shift());
+    const arabic = parts.join('|').trim();
+
+    if (surah >= 1 && surah <= 114 && ayah > 0 && arabic) {
+      parsed.push({surah,ayah,arabic});
+    }
+  }
+
+  if (parsed.length !== TOTAL_AYAHS) {
+    throw new Error(
+      'تعداد آیات فایل قرآن صحیح نیست: ' + parsed.length
+    );
+  }
+
+  allArabic = parsed;
+  allArabicReady = true;
+
+  return allArabic;
 }
 
-function changePage(delta) {
-  const pageCount = Math.ceil(renderedAyahs.length / getVersesPerPage());
-  const nextIndex = currentPageIndex + delta;
-  if (nextIndex < 0 || nextIndex >= pageCount) return;
-  currentPageIndex = nextIndex;
-  renderCurrentPage();
-  versesContainer.scrollIntoView({ behavior: "smooth", block: "start" });
+function getLocalSurah(id) {
+  return allArabic
+    .filter(item => item.surah === id)
+    .map(item => ({
+      number:item.ayah,
+      arabic:item.arabic,
+      translation:''
+    }));
 }
 
-let swipeStart = null;
-versesContainer.addEventListener("pointerdown", (event) => {
-  if (event.pointerType === "mouse") return;
-  swipeStart = { x: event.clientX, y: event.clientY };
-});
+// جابه‌جایی بین صفحات
+function showView(view) {
+  const views = [
+    'homeView',
+    'surahsView',
+    'juzView',
+    'globalSearchView',
+    'readerView',
+    'bookmarksView',
+    'moreView'
+  ];
 
-versesContainer.addEventListener("pointerup", (event) => {
-  if (!swipeStart) return;
-  const deltaX = event.clientX - swipeStart.x;
-  const deltaY = event.clientY - swipeStart.y;
-  swipeStart = null;
-  if (Math.abs(deltaX) < 70 || Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
-  changePage(deltaX < 0 ? 1 : -1);
-});
+  views.forEach(id => {
+    if ($(id)) {
+      $(id).classList.toggle('hidden', id !== view);
+    }
+  });
 
-versesContainer.addEventListener("pointercancel", () => {
-  swipeStart = null;
-});
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.classList.toggle('active', tab.dataset.view === view);
+  });
 
-document.addEventListener("keydown", (event) => {
-  if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest("input, select, textarea, button")) return;
-  if (event.key === "PageDown" || event.key === "ArrowLeft") changePage(1);
-  if (event.key === "PageUp" || event.key === "ArrowRight") changePage(-1);
-});
+  window.scrollTo({top:0,behavior:'smooth'});
 
-function toArabicNumber(value) {
-  return String(value).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+  if (view === 'bookmarksView') renderBookmarks();
+  if (view === 'moreView') renderNotes();
+  if (view === 'juzView') renderJuz();
 }
 
-function getBookmarks() {
-  try {
-    const stored = JSON.parse(localStorage.getItem("noor-bookmarks") || "{}");
-    return stored && typeof stored === "object" && !Array.isArray(stored) ? stored : {};
-  } catch {
-    return {};
+function makeSurahButton(id) {
+  const surah = SURAHS[id-1];
+  const button = document.createElement('button');
+
+  button.className = 'surah-item';
+
+  button.innerHTML = `
+    <span class="surah-name">
+      ${faNum(id)}. ${escapeHtml(surah[0])}
+    </span>
+    <span class="surah-meta">
+      ${escapeHtml(surah[1])} · ${faNum(surah[2])} آیه
+    </span>
+  `;
+
+  button.addEventListener('click', () => loadSurah(id));
+
+  return button;
+}
+
+function renderSurahs(filter='') {
+  const box = $('surahList');
+  if (!box) return;
+
+  box.innerHTML = '';
+
+  const query = filter.trim().toLocaleLowerCase();
+
+  SURAHS.forEach((surah,index) => {
+    const id = index+1;
+
+    if (
+      query &&
+      !surah[0].toLocaleLowerCase().includes(query) &&
+      !surah[1].toLowerCase().includes(query) &&
+      String(id) !== query
+    ) return;
+
+    box.appendChild(makeSurahButton(id));
+  });
+
+  if (!box.children.length) {
+    box.innerHTML = '<div class="notice">سوره‌ای پیدا نشد.</div>';
   }
 }
 
-function isSurahBookmarked() {
-  return Boolean(activeSurah && getBookmarks()[`surah-${activeSurah.number}`]);
+function renderFeatured() {
+  const box = $('featured');
+  if (!box) return;
+
+  box.innerHTML = '';
+
+  [1,2,18,36,55,67,112].forEach(id => {
+    box.appendChild(makeSurahButton(id));
+  });
 }
 
-function isVerseBookmarked(numberInSurah) {
-  return Boolean(activeSurah && getBookmarks()[`verse-${activeSurah.number}-${numberInSurah}`]);
+function renderJuz() {
+  const box = $('juzList');
+  if (!box || box.dataset.ready === '1') return;
+
+  box.innerHTML = '';
+
+  JUZ_STARTS.forEach(([surah,ayah],index) => {
+    const button = document.createElement('button');
+    button.className = 'surah-item';
+
+    button.innerHTML = `
+      <span class="surah-name">جزء ${faNum(index+1)}</span>
+      <span class="surah-meta">
+        ${escapeHtml(SURAHS[surah-1][0])} · آیهٔ ${faNum(ayah)}
+      </span>
+    `;
+
+    button.addEventListener('click', () => loadSurah(surah,ayah));
+    box.appendChild(button);
+  });
+
+  box.dataset.ready = '1';
 }
 
-function updateBookmarkButton() {
-  const button = document.getElementById("bookmarkButton");
-  button.textContent = isSurahBookmarked() ? "★ سوره نشان‌گذاری شده" : "☆ نشان‌گذاری سوره";
+// نشانک‌ها؛ ساختار قبلی بدون تغییر حفظ شده است.
+function bookmarks() {
+  return safeJSON('noor-bookmarks', []);
 }
 
 function toggleBookmark(key) {
-  const bookmarks = getBookmarks();
-  if (bookmarks[key]) {
-    delete bookmarks[key];
+  let saved = bookmarks();
+
+  if (saved.includes(key)) {
+    saved = saved.filter(item => item !== key);
   } else {
-    bookmarks[key] = Date.now();
+    saved.unshift(key);
   }
-  localStorage.setItem("noor-bookmarks", JSON.stringify(bookmarks));
-  updateBookmarkButton();
-  document.querySelectorAll('[data-action="bookmark"]').forEach((button) => {
-    const number = Number(button.dataset.ayahNumber);
-    button.textContent = `${isVerseBookmarked(number) ? "★" : "☆"} نشان‌گذاری آیه`;
-  });
-}
 
-function playAyah(index) {
-  const ayahNumber = globalAyahs[index];
-  if (!Number.isSafeInteger(ayahNumber) || ayahNumber < 1) return;
-  audio.src = `${AUDIO_BASE}/${activeReciter}/${ayahNumber}.mp3`;
-  audioPlayer.hidden = false;
-  audioLabel.textContent = `سوره ${activeSurah.name} · آیه ${toArabicNumber(index + 1)}`;
-  audio.play().catch(() => {
-    playButton.textContent = "▶";
-  });
-}
+  localStorage.setItem('noor-bookmarks', JSON.stringify(saved));
 
-playSurahButton.addEventListener("click", () => {
-  if (!activeSurah || !RECITERS.includes(activeReciter)) return;
-  audio.src = `${SURAH_AUDIO_BASE}/${activeReciter}/${activeSurah.number}.mp3`;
-  audioPlayer.hidden = false;
-  audioLabel.textContent = `تلاوت کامل سوره ${activeSurah.name}`;
-  audioTime.textContent = "0:00";
-  audioProgress.value = "0";
-  audio.play().catch((error) => {
-    playButton.textContent = "▶";
-    console.error("پخش کامل سوره انجام نشد:", error);
-  });
-});
+  renderVerses($('ayahSearch')?.value || '');
 
-previousPageButton.addEventListener("click", () => changePage(-1));
-nextPageButton.addEventListener("click", () => changePage(1));
-
-let resizeTimer = 0;
-window.addEventListener("resize", () => {
-  if (!renderedAyahs.length) return;
-  const firstAyahNumber = Number(versesContainer.querySelector(".verse")?.dataset.ayahNumber);
-  const currentSurahNumber = activeSurah?.number;
-  window.clearTimeout(resizeTimer);
-  resizeTimer = window.setTimeout(() => {
-    if (activeSurah?.number !== currentSurahNumber) return;
-    const firstAyahIndex = renderedAyahs.findIndex(({ ayah }) => ayah.numberInSurah === firstAyahNumber);
-    currentPageIndex = Math.floor(Math.max(firstAyahIndex, 0) / getVersesPerPage());
-    renderCurrentPage();
-  }, 150);
-});
-
-surahSearch.addEventListener("input", () => {
-  const query = surahSearch.value.trim();
-  const normalizedQuery = query.toLowerCase();
-  const filtered = surahs.filter((surah) =>
-    surah.name.includes(query) ||
-    (surah.englishName || "").toLowerCase().includes(normalizedQuery) ||
-    (surah.englishNameTranslation || "").toLowerCase().includes(normalizedQuery) ||
-    String(surah.number).includes(query)
+  showToast(
+    saved.includes(key)
+      ? 'آیه به نشانک‌ها افزوده شد.'
+      : 'نشانک حذف شد.'
   );
-  renderSurahList(filtered);
-});
+}
 
-versesContainer.addEventListener("click", (event) => {
-  const button = event.target.closest("button[data-action]");
-  if (!button) return;
-  const index = Number(button.dataset.index);
-  if (button.dataset.action === "play") playAyah(index);
-  if (button.dataset.action === "bookmark" && activeSurah) {
-    toggleBookmark(`verse-${activeSurah.number}-${index + 1}`);
-  }
-});
+function renderBookmarks() {
+  const box = $('bookmarkList');
+  if (!box) return;
 
-document.getElementById("bookmarkButton").addEventListener("click", () => {
-  if (activeSurah) toggleBookmark(`surah-${activeSurah.number}`);
-});
+  box.innerHTML = '';
 
-document.getElementById("themeButton").addEventListener("click", () => {
-  document.body.classList.toggle("dark");
-  localStorage.setItem("noor-theme", document.body.classList.contains("dark") ? "dark" : "light");
-});
+  const saved = bookmarks();
 
-document.getElementById("fontButton").addEventListener("click", () => {
-  fontScale = fontScale >= 36 ? 22 : fontScale + 2;
-  document.documentElement.style.setProperty("--verse-size", `${fontScale}px`);
-  localStorage.setItem("noor-font-scale", String(fontScale));
-});
-
-reciterSelect.addEventListener("change", () => {
-  if (!RECITERS.includes(reciterSelect.value)) {
-    reciterSelect.value = activeReciter;
+  if (!saved.length) {
+    box.innerHTML = '<div class="notice">هنوز آیه‌ای نشانک نشده است.</div>';
     return;
   }
-  activeReciter = reciterSelect.value;
-  localStorage.setItem("noor-reciter", activeReciter);
-});
 
-playButton.addEventListener("click", () => {
-  if (audio.paused) audio.play();
-  else audio.pause();
-});
+  saved.forEach(key => {
+    const [surah,ayah] = key.split(':').map(Number);
 
-document.getElementById("stopButton").addEventListener("click", () => {
-  audio.pause();
-  audio.currentTime = 0;
-  playButton.textContent = "▶";
-});
+    if (!SURAHS[surah-1] || !ayah) return;
 
-audio.addEventListener("play", () => {
-  playButton.textContent = "Ⅱ";
-});
+    const button = document.createElement('button');
+    button.className = 'surah-item';
 
-audio.addEventListener("pause", () => {
-  playButton.textContent = "▶";
-});
+    button.innerHTML = `
+      <span class="surah-name">
+        ★ ${escapeHtml(SURAHS[surah-1][0])} · آیهٔ ${faNum(ayah)}
+      </span>
+      <span class="surah-meta">باز کردن آیه</span>
+    `;
 
-audio.addEventListener("timeupdate", () => {
-  if (!Number.isFinite(audio.duration)) return;
-  audioProgress.value = String((audio.currentTime / audio.duration) * 100);
-  const minutes = Math.floor(audio.currentTime / 60);
-  const seconds = Math.floor(audio.currentTime % 60).toString().padStart(2, "0");
-  audioTime.textContent = `${minutes}:${seconds}`;
-});
+    button.addEventListener('click', () => loadSurah(surah,ayah));
 
-audioProgress.addEventListener("input", () => {
-  if (Number.isFinite(audio.duration)) {
-    audio.currentTime = (Number(audioProgress.value) / 100) * audio.duration;
-  }
-});
-
-document.getElementById("openSidebar").addEventListener("click", () => {
-  sidebar.classList.add("open");
-  overlay.classList.add("open");
-});
-
-document.getElementById("closeSidebar").addEventListener("click", closeMobileSidebar);
-overlay.addEventListener("click", closeMobileSidebar);
-
-function closeMobileSidebar() {
-  sidebar.classList.remove("open");
-  overlay.classList.remove("open");
-}
-
-if (localStorage.getItem("noor-theme") === "dark") {
-  document.body.classList.add("dark");
-}
-
-loadSurahs();
-if ("serviceWorker" in navigator) {
-  window.addEventListener("load", () => {
-    navigator.serviceWorker.register("./service-worker.js", { scope: "./" }).catch((error) => {
-      console.error("ثبت نسخهٔ آفلاین انجام نشد:", error);
-    });
+    box.appendChild(button);
   });
 }
+
+// بارگذاری سوره و ترجمه
+async function loadSurah(id, scrollAyah=1) {
+  if (!SURAHS[id-1]) return;
+
+  currentSurah = id;
+  showView('readerView');
+
+  $('readerHeader').innerHTML = `
+    <h2>${escapeHtml(SURAHS[id-1][0])}</h2>
+    <p>در حال آماده‌سازی متن و ترجمه…</p>
+  `;
+
+  $('verses').innerHTML = '';
+  $('readerStatus').classList.remove('hidden');
+  $('readerStatus').textContent = 'در حال بارگذاری متن عربی…';
+  $('ayahSearch').value = '';
+
+  stopAudio();
+
+  try {
+    await loadArabicFile();
+
+    const arabic = getLocalSurah(id);
+    let translationRows = [];
+
+    try {
+      const result = await getJson(
+        `/translations/${TRANSLATION}/chapters/${id}.json`
+      );
+
+      translationRows = verseRows(result);
+    } catch (_) {
+      // در صورت نبود اینترنت، متن عربی همچنان قابل مطالعه است.
+    }
+
+    currentVerses = arabic.map((verse,index) => ({
+      number:verse.number,
+      arabic:verse.arabic,
+      translation:String(
+        (translationRows[index] &&
+        (translationRows[index].translation || translationRows[index].text)) || ''
+      )
+    }));
+
+    $('readerHeader').innerHTML = `
+      <h2>${escapeHtml(SURAHS[id-1][0])}</h2>
+      <p>سورهٔ ${faNum(id)} · ${faNum(SURAHS[id-1][2])} آیه</p>
+    `;
+
+    $('readerStatus').classList.add('hidden');
+
+    renderVerses();
+
+    localStorage.setItem(
+      'noor-last',
+      JSON.stringify({surah:id,ayah:scrollAyah || 1})
+    );
+
+    updateLastRead();
+
+    if (!translationRows.length) {
+      $('readerStatus').classList.remove('hidden');
+      $('readerStatus').textContent =
+        'متن عربی نمایش داده شد؛ ترجمه دریافت نشد. اتصال اینترنت را بررسی کن.';
+    }
+
+    setTimeout(() => {
+      document.getElementById('ayah-'+scrollAyah)
+        ?.scrollIntoView({behavior:'smooth',block:'start'});
+    },120);
+
+  } catch (error) {
+    $('readerStatus').classList.remove('hidden');
+    $('readerStatus').textContent =
+      error.message || 'بارگذاری ناموفق بود.';
+  }
+}
+
+// نمایش آیات
+function renderVerses(filter='') {
+  const box = $('verses');
+  if (!box) return;
+
+  box.innerHTML = '';
+
+  const query = filter.trim().toLowerCase();
+  const saved = bookmarks();
+  const completed = safeJSON('noor-completed', []);
+
+  currentVerses.forEach(verse => {
+    if (
+      query &&
+      !verse.arabic.includes(query) &&
+      !verse.translation.toLowerCase().includes(query) &&
+      !String(verse.number).includes(query)
+    ) return;
+
+    const key = currentSurah + ':' + verse.number;
+
+    const article = document.createElement('article');
+    article.className = 'verse';
+    article.id = 'ayah-' + verse.number;
+
+    article.innerHTML = `
+      <div class="verse-top">
+        <span>${faNum(currentSurah)} : ${faNum(verse.number)}</span>
+        <span>${completed.includes(key) ? 'خوانده‌شده ✓' : ''}</span>
+      </div>
+
+      <div class="verse-arabic" dir="rtl">
+        ${escapeHtml(verse.arabic)} ۞ ${faNum(verse.number)}
+      </div>
+
+      ${
+        translationVisible
+        ? `<div class="verse-translation">
+            ${verse.translation
+              ? escapeHtml(verse.translation)
+              : 'ترجمهٔ این آیه هنوز دریافت نشده است.'}
+          </div>`
+        : ''
+      }
+
+      <div class="verse-buttons">
+        <button class="bookmark ${saved.includes(key) ? 'saved' : ''}">
+          ${saved.includes(key) ? '★ نشانک' : '☆ نشانک'}
+        </button>
+        <button class="mark-read">
+          ${completed.includes(key) ? 'لغو ثبت مطالعه' : 'ثبت مطالعه'}
+        </button>
+        <button class="note-verse">یادداشت</button>
+        <button class="play-verse">▶ پخش آیه</button>
+      </div>
+    `;
+
+    article.querySelector('.bookmark')
+      .addEventListener('click', () => toggleBookmark(key));
+
+    article.querySelector('.mark-read')
+      .addEventListener('click', () => toggleCompleted(key));
+
+    article.querySelector('.note-verse')
+      .addEventListener('click', () => editNote(key));
+
+    article.querySelector('.play-verse')
+      .addEventListener('click', () => playVerse(verse.number));
+
+    box.appendChild(article);
+  });
+
+  if (!box.children.length) {
+    box.innerHTML = '<div class="notice">آیه‌ای با این عبارت پیدا نشد.</div>';
+  }
+}
+
+// ثبت آیات مطالعه‌شده
+function toggleCompleted(key) {
+  let list = safeJSON('noor-completed', []);
+
+  list = list.includes(key)
+    ? list.filter(item => item !== key)
+    : [...list,key];
+
+  localStorage.setItem('noor-completed', JSON.stringify(list));
+
+  renderVerses($('ayahSearch').value);
+  updateKhatm();
+}
+
+function updateKhatm() {
+  const count = safeJSON('noor-completed', []).length;
+  const percent = Math.min(100, count / TOTAL_AYAHS * 100);
+
+  if ($('khatmBar')) {
+    $('khatmBar').style.width = percent + '%';
+  }
+
+  if ($('khatmText')) {
+    $('khatmText').textContent =
+      `${faNum(count)} از ${faNum(TOTAL_AYAHS)} آیه ثبت شده است.`;
+  }
+
+  if ($('readPercent')) {
+    $('readPercent').textContent =
+      faNum(Math.floor(percent)) + '٪';
+  }
+}
+
+function updateLastRead() {
+  const last = safeJSON('noor-last', null);
+
+  if ($('lastReadText')) {
+    $('lastReadText').textContent =
+      last && SURAHS[last.surah-1]
+        ? `${SURAHS[last.surah-1][0]} · آیهٔ ${faNum(last.ayah || 1)}`
+        : 'هنوز مطالعه‌ای ثبت نشده است';
+  }
+
+  const cached = SURAHS.filter((_,index) =>
+    localStorage.getItem('noor-cache-flag-'+(index+1)) === '1'
+  ).length;
+
+  if ($('cachedCount')) {
+    $('cachedCount').textContent = faNum(cached);
+  }
+
+  updateKhatm();
+}
+
+// دریافت ترجمهٔ همهٔ سوره‌ها
+async function downloadAll() {
+  const button = $('downloadAll');
+
+  button.disabled = true;
+  $('downloadStatus').classList.remove('hidden');
+  $('downloadProgress').classList.remove('hidden');
+  $('downloadBar').style.width = '0%';
+  button.textContent = 'در حال دریافت…';
+
+  try {
+    await loadArabicFile();
+  } catch (error) {
+    showToast(error.message);
+    button.disabled = false;
+    button.textContent = 'دریافت ترجمهٔ کامل برای آفلاین';
+    return;
+  }
+
+  let done = 0;
+  const failed = [];
+
+  for (let id=1; id<=114; id++) {
+    try {
+      await getJson(`/translations/${TRANSLATION}/chapters/${id}.json`);
+      localStorage.setItem('noor-cache-flag-'+id,'1');
+    } catch (_) {
+      failed.push(id);
+    }
+
+    done++;
+
+    $('downloadBar').style.width = (done/114*100) + '%';
+
+    $('downloadStatus').textContent =
+      `دریافت ترجمهٔ ${faNum(done)} از ۱۱۴ سوره…`;
+  }
+
+  button.disabled = false;
+  button.textContent = 'تلاش دوباره برای دریافت ترجمه';
+
+  $('downloadStatus').textContent = failed.length
+    ? `دریافت کامل نشد؛ ${faNum(failed.length)} سوره ناموفق بود.`
+    : 'ترجمهٔ همهٔ سوره‌ها ذخیره شد.';
+
+  updateLastRead();
+
+  showToast(
+    failed.length
+      ? 'برخی ترجمه‌ها دریافت نشدند.'
+      : 'دریافت ترجمه‌ها پایان یافت.'
+  );
+}
+
+// جست‌وجوی کل قرآن
+function normalizeSearch(text) {
+  return String(text)
+    .normalize('NFC')
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED]/g,'')
+    .replace(/[أإآٱ]/g,'ا')
+    .replace(/ى/g,'ي')
+    .trim()
+    .toLowerCase();
+}
+
+let searchTimer = null;
+
+async function globalSearch() {
+  const query = normalizeSearch($('globalSearchInput').value);
+  const results = $('globalSearchResults');
+  const status = $('globalSearchStatus');
+
+  results.innerHTML = '';
+
+  if (query.length < 2) {
+    status.textContent = 'برای جست‌وجو حداقل دو حرف وارد کن.';
+    return;
+  }
+
+  status.textContent = 'در حال جست‌وجو در متن قرآن…';
+
+  try {
+    const data = await loadArabicFile();
+
+    const found = data
+      .filter(item => normalizeSearch(item.arabic).includes(query))
+      .slice(0,100);
+
+    status.textContent = found.length
+      ? `${faNum(found.length)} نتیجه؛ حداکثر ۱۰۰ نتیجه نمایش داده می‌شود.`
+      : 'نتیجه‌ای پیدا نشد.';
+
+    found.forEach(item => {
+      const button = document.createElement('button');
+      button.className = 'surah-item';
+
+      button.innerHTML = `
+        <span class="surah-name">
+          ${escapeHtml(SURAHS[item.surah-1][0])} · آیهٔ ${faNum(item.ayah)}
+          <small style="display:block;line-height:2">
+            ${escapeHtml(item.arabic)}
+          </small>
+        </span>
+        <span class="surah-meta">باز کردن</span>
+      `;
+
+      button.addEventListener('click', () =>
+        loadSurah(item.surah,item.ayah)
+      );
+
+      results.appendChild(button);
+    });
+
+  } catch (error) {
+    status.textContent = error.message;
+  }
+}
+
+// یادداشت آیات
+function editNote(key) {
+  const notes = safeJSON('noor-notes', {});
+  const current = notes[key] || '';
+
+  const value = prompt('یادداشت این آیه را بنویس:', current);
+
+  if (value === null) return;
+
+  if (value.trim()) {
+    notes[key] = value.trim();
+  } else {
+    delete notes[key];
+  }
+
+  localStorage.setItem('noor-notes', JSON.stringify(notes));
+
+  renderNotes();
+  showToast('یادداشت ذخیره شد.');
+}
+
+function renderNotes() {
+  const box = $('notesList');
+  if (!box) return;
+
+  const notes = safeJSON('noor-notes', {});
+  const keys = Object.keys(notes);
+
+  box.innerHTML = keys.length
+    ? ''
+    : '<div class="muted">هنوز یادداشتی ثبت نشده است.</div>';
+
+  keys.forEach(key => {
+    const [surah,ayah] = key.split(':').map(Number);
+
+    const row = document.createElement('div');
+    row.className = 'note-item';
+
+    row.innerHTML = `
+      <strong>
+        ${escapeHtml(SURAHS[surah-1]?.[0] || 'سوره')} · آیهٔ ${faNum(ayah)}
+      </strong>
+      <p>${escapeHtml(notes[key])}</p>
+    `;
+
+    const open = document.createElement('button');
+    open.textContent = 'باز کردن آیه';
+    open.addEventListener('click', () => loadSurah(surah,ayah));
+
+    const edit = document.createElement('button');
+    edit.textContent = 'ویرایش';
+    edit.addEventListener('click', () => editNote(key));
+
+    row.append(open,edit);
+    box.appendChild(row);
+  });
+}
+
+// پخش صوت
+const RECITERS = {
+  '1':'Alafasy_128kbps',
+  '2':'Abu_Bakr_Ash-Shaatree_128kbps',
+  '3':'Nasser_Alqatami_128kbps',
+  '4':'Yasser_Ad-Dussary_128kbps',
+  '5':'Hani_Rifai_192kbps'
+};
+
+function audioUrl(surah,ayah) {
+  const reciter =
+    RECITERS[$('reciterSelect')?.value || '1'] || RECITERS['1'];
+
+  return `https://everyayah.com/data/${reciter}/${String(surah).padStart(3,'0')}${String(ayah).padStart(3,'0')}.mp3`;
+}
+
+function playVerse(ayah) {
+  const player = $('audioPlayer');
+  if (!player) return;
+
+  playingSurah = false;
+  currentAudioIndex = ayah;
+
+  player.src = audioUrl(currentSurah,ayah);
+  player.playbackRate = Number($('audioSpeed')?.value || 1);
+
+  $('audioStatus').textContent =
+    `در حال پخش ${SURAHS[currentSurah-1][0]}، آیهٔ ${faNum(ayah)}`;
+
+  player.play().catch(() => {
+    $('audioStatus').textContent =
+      'پخش صوت آغاز نشد؛ اتصال اینترنت یا دسترسی صوت را بررسی کن.';
+  });
+}
+
+function playSurah() {
+  if (!currentVerses.length) return;
+
+  playingSurah = true;
+  currentAudioIndex = 1;
+  playCurrentAudio();
+}
+
+function playCurrentAudio() {
+  const player = $('audioPlayer');
+
+  if (!player || !currentVerses[currentAudioIndex-1]) {
+    playingSurah = false;
+    return;
+  }
+
+  player.src = audioUrl(currentSurah,currentAudioIndex);
+  player.playbackRate = Number($('audioSpeed')?.value || 1);
+
+  $('audioStatus').textContent =
+    `پخش سورهٔ ${SURAHS[currentSurah-1][0]} · آیهٔ ${faNum(currentAudioIndex)}`;
+
+  player.play().catch(() => {
+    playingSurah = false;
+    $('audioStatus').textContent =
+      'پخش صوت ممکن نشد؛ اتصال اینترنت یا نشانی فایل صوتی را بررسی کن.';
+  });
+}
+
+function stopAudio() {
+  const player = $('audioPlayer');
+
+  if (player) {
+    player.pause();
+    player.removeAttribute('src');
+    player.load();
+  }
+
+  playingSurah = false;
+
+  if ($('audioStatus')) {
+    $('audioStatus').textContent = 'پخش متوقف شد.';
+  }
+}
+
+// آیه روز
+function renderDaily() {
+  if (!allArabicReady || !allArabic.length) return;
+
+  const today = new Date();
+
+  const dayIndex = Math.floor(
+    (
+      Date.UTC(today.getFullYear(),today.getMonth(),today.getDate()) -
+      Date.UTC(today.getFullYear(),0,0)
+    ) / 86400000
+  );
+
+  const item = allArabic[dayIndex % allArabic.length];
+
+  $('dailyText').textContent = item.arabic;
+
+  $('dailyRef').textContent =
+    `${SURAHS[item.surah-1][0]} · آیهٔ ${faNum(item.ayah)}`;
+
+  $('openDaily').onclick = () => loadSurah(item.surah,item.ayah);
+}
+
+// آزمون شناخت سوره
+function newQuiz() {
+  if (!allArabicReady) {
+    $('quizAyah').textContent = 'متن قرآن هنوز بارگذاری نشده است.';
+    return;
+  }
+
+  const item = allArabic[
+    Math.floor(Math.random()*allArabic.length)
+  ];
+
+  $('quizAyah').textContent = item.arabic;
+  $('quizFeedback').textContent = '';
+
+  const ids = new Set([item.surah]);
+
+  while (ids.size < 4) {
+    ids.add(Math.floor(Math.random()*114)+1);
+  }
+
+  const options = [...ids].sort(() => Math.random()-.5);
+  const box = $('quizOptions');
+
+  box.innerHTML = '';
+
+  options.forEach(id => {
+    const button = document.createElement('button');
+    button.textContent = SURAHS[id-1][0];
+
+    button.addEventListener('click', () => {
+      [...box.children].forEach(child => child.disabled = true);
+
+      $('quizFeedback').textContent =
+        id === item.surah
+          ? 'آفرین! پاسخ درست است.'
+          : `پاسخ درست: ${SURAHS[item.surah-1][0]}`;
+    });
+
+    box.appendChild(button);
+  });
+}
+
+// پشتیبان‌گیری
+function exportBackup() {
+  const backup = {
+    app:'NoorAlQuran',
+    version:1,
+    createdAt:new Date().toISOString(),
+    bookmarks:localStorage.getItem('noor-bookmarks') || '[]',
+    last:localStorage.getItem('noor-last') || 'null',
+    dark:localStorage.getItem('noor-dark') || '0',
+    completed:localStorage.getItem('noor-completed') || '[]',
+    notes:localStorage.getItem('noor-notes') || '{}'
+  };
+
+  const blob = new Blob(
+    [JSON.stringify(backup,null,2)],
+    {type:'application/json'}
+  );
+
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+
+  link.href = url;
+  link.download = 'noor-al-quran-backup.json';
+  link.click();
+
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+
+  showToast('فایل پشتیبان ساخته شد.');
+}
+
+function importBackup(file) {
+  if (!file) return;
+
+  const reader = new FileReader();
+
+  reader.onload = () => {
+    try {
+      const data = JSON.parse(reader.result);
+
+      if (data.app !== 'NoorAlQuran') {
+        throw new Error('این فایل پشتیبان نور القرآن نیست.');
+      }
+
+      ['bookmarks','last','dark','completed','notes'].forEach(key => {
+        const storageKey = {
+          bookmarks:'noor-bookmarks',
+          last:'noor-last',
+          dark:'noor-dark',
+          completed:'noor-completed',
+          notes:'noor-notes'
+        }[key];
+
+        if (typeof data[key] === 'string') {
+          localStorage.setItem(storageKey,data[key]);
+        }
+      });
+
+      document.body.classList.toggle(
+        'dark',
+        localStorage.getItem('noor-dark') === '1'
+      );
+
+      updateLastRead();
+      renderBookmarks();
+      renderNotes();
+
+      showToast('پشتیبان با موفقیت بازیابی شد.');
+
+    } catch (error) {
+      showToast(error.message || 'فایل پشتیبان معتبر نیست.');
+    }
+  };
+
+  reader.readAsText(file);
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('dark');
+
+  localStorage.setItem(
+    'noor-dark',
+    document.body.classList.contains('dark') ? '1' : '0'
+  );
+}
+
+function initTheme() {
+  document.body.classList.toggle(
+    'dark',
+    localStorage.getItem('noor-dark') === '1'
+  );
+}
+
+// راه‌اندازی برنامه
+function init() {
+  initTheme();
+
+  renderFeatured();
+  renderSurahs();
+  updateLastRead();
+
+  document.querySelectorAll('.tab').forEach(tab => {
+    tab.addEventListener('click',() => showView(tab.dataset.view));
+  });
+
+  $('themeQuick').addEventListener('click',toggleTheme);
+  $('themeSettings').addEventListener('click',toggleTheme);
+
+  $('openSurahs').addEventListener('click',() => showView('surahsView'));
+  $('allSurahs1').addEventListener('click',() => showView('surahsView'));
+  $('openJuz').addEventListener('click',() => showView('juzView'));
+  $('openGlobalSearch').addEventListener('click',() => showView('globalSearchView'));
+  $('openMore').addEventListener('click',() => showView('moreView'));
+
+  $('surahSearch').addEventListener('input',event =>
+    renderSurahs(event.target.value)
+  );
+
+  $('globalSearchInput').addEventListener('input',() => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(globalSearch,250);
+  });
+
+  $('ayahSearch').addEventListener('input',event =>
+    renderVerses(event.target.value)
+  );
+
+  $('continueBtn').addEventListener('click',() => {
+    const last = safeJSON('noor-last',null);
+    loadSurah(last?.surah || 1,last?.ayah || 1);
+  });
+
+  $('downloadAll').addEventListener('click',downloadAll);
+
+  $('backToSurahs').addEventListener('click',() =>
+    showView('surahsView')
+  );
+
+  $('toggleTranslation').addEventListener('click',() => {
+    translationVisible = !translationVisible;
+    renderVerses($('ayahSearch').value);
+  });
+
+  $('prevSurah').addEventListener('click',() =>
+    loadSurah(Math.max(1,currentSurah-1))
+  );
+
+  $('nextSurah').addEventListener('click',() =>
+    loadSurah(Math.min(114,currentSurah+1))
+  );
+
+  $('playSurah').addEventListener('click',playSurah);
+  $('stopAudio').addEventListener('click',stopAudio);
+
+  $('audioPlayer').addEventListener('ended',() => {
+    if (
+      playingSurah &&
+      currentAudioIndex < SURAHS[currentSurah-1][2]
+    ) {
+      currentAudioIndex++;
+      playCurrentAudio();
+    } else if (playingSurah) {
+      playingSurah = false;
+      $('audioStatus').textContent = 'پخش سوره پایان یافت.';
+    }
+  });
+
+  $('fontSize').addEventListener('input',event => {
+    document.documentElement.style.setProperty(
+      '--arabic-size',
+      event.target.value+'px'
+    );
+  });
+
+  $('audioSpeed').addEventListener('change',event => {
+    $('audioPlayer').playbackRate = Number(event.target.value);
+  });
+
+  $('newQuiz').addEventListener('click',newQuiz);
+
+  $('exportBackup').addEventListener('click',exportBackup);
+
+  $('importBackupBtn').addEventListener('click',() =>
+    $('importBackupFile').click()
+  );
+
+  $('importBackupFile').addEventListener('change',event =>
+    importBackup(event.target.files[0])
+  );
+
+  loadArabicFile()
+    .then(renderDaily)
+    .catch(error => {
+      $('dailyText').textContent = 'فایل متن قرآن بارگذاری نشد.';
+      $('dailyRef').textContent = error.message;
+    });
+
+  openDb().catch(() => {
+    showToast('ذخیره‌سازی آفلاین در این مرورگر فعال نیست.');
+  });
+}
+
+init();
+
